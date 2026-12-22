@@ -208,6 +208,24 @@ describe('lists of every notebook and entry', () => {
     const link = await screen.findByRole('link', { name: 'Bradford assay for total protein' })
     expect(link).toHaveAttribute('href', '/entries/ELN-2026-0001')
     expect(link.closest('tr')).toHaveTextContent('Protein assays · DEMO')
+    expect(within(link.closest('tr')!).getByText('Josiah Carberry')).toBeInTheDocument()
+  })
+
+  it.each([
+    [['Klug, Dana'], 'Klug, Dana'],
+    [['Harding, Rachel', 'Duan, Shili'], 'Harding, Rachel; Duan, Shili'],
+    [['Harding, Rachel', 'B', 'C', 'D'], 'Harding, Rachel and 3 others'],
+    [[], 'Not recorded'],
+  ])('credits an imported entry to %j, not to whoever imported it', async (authors, shown) => {
+    fakeApi({ '/api/v1/entries': [{ ...protocolSummary, ...where, originalAuthors: authors }] })
+    await renderAt('/entries')
+
+    const link = await screen.findByRole('link', { name: 'Bradford assay for total protein' })
+    const row = within(link.closest('tr')!)
+    expect(row.getByText(shown)).toBeInTheDocument()
+    expect(row.queryByText('Josiah Carberry')).not.toBeInTheDocument()
+    expect(row.getByText('Imported')).toBeInTheDocument()
+    expect(row.queryByText('Draft')).not.toBeInTheDocument()
   })
 })
 
@@ -227,6 +245,7 @@ describe('entry page', () => {
   it('credits an imported entry’s source and original authors', async () => {
     const imported = {
       ...protocol,
+      originalAuthors: ['Harding, Rachel', 'Duan, Shili'],
       tags: ['huntingtin'],
       source: {
         url: 'https://zenodo.org/records/841818',
@@ -251,6 +270,9 @@ describe('entry page', () => {
     expect(within(details).getByText('Imported by:').nextElementSibling).toHaveTextContent(
       'Josiah Carberry',
     )
+    expect(within(details).getByText('Status:').nextElementSibling).toHaveTextContent('Imported')
+    expect(screen.getByRole('heading', { level: 2, name: 'Content' })).toBeInTheDocument()
+    expect(screen.queryByText('Current draft')).not.toBeInTheDocument()
     expect(within(details).getByText('Original authors:').nextElementSibling).toHaveTextContent(
       'Harding, Rachel; Duan, Shili',
     )
@@ -275,6 +297,8 @@ describe('entry page', () => {
 
     const details = await screen.findByRole('region', { name: 'Details' })
     expect(within(details).getByText('Author:')).toBeInTheDocument()
+    expect(within(details).getByText('Status:').nextElementSibling).toHaveTextContent('Draft')
+    expect(screen.getByRole('heading', { level: 2, name: 'Current draft' })).toBeInTheDocument()
     expect(within(details).queryByText('Source')).not.toBeInTheDocument()
   })
 
@@ -358,6 +382,43 @@ describe('entry page', () => {
       '/entries/ELN-2026-0001',
       '/entries/ELN-2026-0001',
     ])
+  })
+
+  it('credits the original authors on an imported entry’s version', async () => {
+    const written = answers({ intact: true, problems: [] })
+    fakeApi({
+      ...written,
+      '/api/v1/entries/ELN-2026-0001': {
+        ...written['/api/v1/entries/ELN-2026-0001'],
+        entry: {
+          ...protocol,
+          originalAuthors: ['Klug, Dana'],
+          source: {
+            url: 'https://zenodo.org/records/1',
+            doi: '',
+            authors: ['Klug, Dana'],
+            publishedOn: '',
+            licence: '',
+            citation: '',
+            changes: '',
+          },
+        },
+      },
+      '/api/v1/entries/ELN-2026-0001/versions/1': {
+        ...versions[0],
+        contentFormat: 'protoeln-doc/1',
+        content: protocol.content,
+        contentPeople: {},
+        contentFiles: {},
+        text: '',
+        markdown: '',
+      },
+    })
+    await renderAt('/entries/ELN-2026-0001/versions/1')
+
+    const label = await screen.findByText('Original authors')
+    expect(label.nextElementSibling).toHaveTextContent('Klug, Dana')
+    expect(screen.getByText('Made by').nextElementSibling).toHaveTextContent('Josiah Carberry')
   })
 
   it('shows the entry’s content and versions, and that the history checks out', async () => {

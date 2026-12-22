@@ -28,6 +28,9 @@ const version = useQuery({
   queryFn: () => fetchVersion(code.value, number.value),
 })
 
+// Who wrote an imported entry (whoever imported it made the version)
+const originalAuthors = computed(() => entry.data.value?.entry.source?.authors.join('; ') ?? '')
+
 const crumbs = computed(() => {
   const found = entry.data.value
   if (!found) return [{ label: 'Projects', to: '/projects' }]
@@ -62,6 +65,10 @@ const crumbs = computed(() => {
         <template v-if="version.data.value.note">
           <dt class="text-muted">Note</dt>
           <dd>{{ version.data.value.note }}</dd>
+        </template>
+        <template v-if="originalAuthors">
+          <dt class="text-muted">Original authors</dt>
+          <dd>{{ originalAuthors }}</dd>
         </template>
         <dt class="text-muted">Made by</dt>
         <dd>{{ version.data.value.createdBy.name }}</dd>

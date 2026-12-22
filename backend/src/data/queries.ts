@@ -85,7 +85,7 @@ export async function findNotebook(id: string) {
 // A summary of each entry in a notebook, most recently changed first (without content)
 export async function listEntries(notebookId: mongoose.Types.ObjectId) {
   return EntryModel.find({ notebookId })
-    .select('code kind title status authorId latestVersion updatedAt')
+    .select('code kind title status authorId latestVersion updatedAt source.authors')
     .sort({ updatedAt: -1 })
     .lean()
 }
@@ -103,7 +103,9 @@ export async function listEntriesIn(notebookIds: mongoose.Types.ObjectId[], link
       ? {}
       : { $or: [{ linkedEntries: linkingTo }, { _id: { $in: inVersions } }] }
   return EntryModel.find({ notebookId: { $in: notebookIds }, ...linking })
-    .select('code kind title status authorId latestVersion updatedAt notebookId linkedEntries')
+    .select(
+      'code kind title status authorId latestVersion updatedAt source.authors notebookId linkedEntries',
+    )
     .sort({ updatedAt: -1 })
     .lean()
 }

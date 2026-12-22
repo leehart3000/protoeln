@@ -116,6 +116,7 @@ interface EntrySummaryRecord {
   authorId: Id
   latestVersion: number
   updatedAt: Date
+  source?: { authors?: string[] | null } | null
 }
 
 interface EntryRecord extends EntrySummaryRecord {
@@ -137,6 +138,8 @@ interface EntryRecord extends EntrySummaryRecord {
   createdAt: Date
 }
 
+// `author` is the person here whose entry it is: for an imported entry, whoever imported it. So
+// `originalAuthors` credits the people who wrote an imported entry (null for one written here).
 export function entrySummary(entry: EntrySummaryRecord, people: People) {
   return {
     code: entry.code,
@@ -144,6 +147,7 @@ export function entrySummary(entry: EntrySummaryRecord, people: People) {
     title: entry.title,
     status: entry.status,
     author: person(people, entry.authorId),
+    originalAuthors: entry.source ? (entry.source.authors ?? []) : null,
     latestVersion: entry.latestVersion,
     updatedAt: entry.updatedAt,
   }

@@ -67,6 +67,8 @@ shown once its view includes it.
 
 - **People** (authors, notebook owners, who created a version) are shown by name and ORCID iD,
   both public: `{ "name": "Josiah Carberry", "orcid": "0000-0002-1825-0097" }`.
+- An imported entry's `author` is whoever imported it. Its `originalAuthors` lists the people who
+  wrote it (`null` for an entry written here), so lists can credit them.
 - **Projects** and **entries** are identified by their codes. **Notebooks**, which have no code,
   are identified by `id`.
 - **Project members** aren't listed.

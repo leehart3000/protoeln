@@ -10,6 +10,7 @@ import { ProjectModel } from '../../src/data/models/project.ts'
 import { UserModel } from '../../src/data/models/user.ts'
 import { fileKey, memoryStore } from '../../src/files/store.ts'
 import { clearDatabase, startDatabase, stopDatabase } from '../database.ts'
+import { api } from '../http/api.ts'
 
 const IMPORTER = '0000-0002-1825-0097'
 
@@ -90,6 +91,21 @@ describe('importRecords', () => {
     const entries = await EntryModel.find().lean()
     expect(entries.every((entry) => entry.authorId.equals(importer._id))).toBe(true)
     expect(await UserModel.countDocuments()).toBe(1)
+  })
+
+  it('credits the original authors in lists of entries', async () => {
+    await importRecords(plan, IMPORTER, store)
+
+    const all = await api().get('/api/v1/entries')
+    const notebook = await NotebookModel.findOne().orFail().lean()
+    const one = await api().get(`/api/v1/notebooks/${notebook._id.toHexString()}`)
+
+    expect(all.body).toHaveLength(2)
+    expect(one.body.entries).toHaveLength(2)
+    for (const entry of [...all.body, ...one.body.entries]) {
+      expect(entry.originalAuthors).toEqual(['Harding, Rachel', 'Edwards, Aled'])
+      expect(entry.author.name).toBe('Importer')
+    }
   })
 
   it('adds only the records not imported yet, when run again', async () => {

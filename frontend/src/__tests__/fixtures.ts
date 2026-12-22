@@ -36,6 +36,7 @@ export const protocolSummary: EntrySummary = {
   title: 'Bradford assay for total protein',
   status: 'draft',
   author: carberry,
+  originalAuthors: null,
   latestVersion: 1,
   updatedAt: when,
 }

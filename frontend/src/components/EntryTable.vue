@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { EntrySummary, NotebookRef, ProjectRef } from '../api'
-import { formatDateTime, KIND_LABELS, STATUS_LABELS } from '../format'
+import { formatDateTime, KIND_LABELS, statusLabel, writtenBy } from '../format'
 import { KIND_ICONS } from '../kinds'
 import {
   badge,
@@ -16,7 +16,8 @@ import RowDetails from './RowDetails.vue'
 
 // A table of entries, each row linking to its entry. With `showPlace` (in the list of every
 // entry), it also says which notebook and project each is in (as ProtoLIMS does for studies):
-// in a column on wide screens, and under the title on narrower ones.
+// in a column on wide screens, and under the title on narrower ones. An imported entry's author
+// is whoever wrote it, not whoever imported it.
 defineProps<{
   entries: (EntrySummary & { notebook?: NotebookRef; project?: ProjectRef })[]
   showPlace?: boolean
@@ -67,9 +68,9 @@ defineProps<{
             </span>
           </td>
           <td :class="tableCell" class="max-sm:hidden">
-            <span :class="badge">{{ STATUS_LABELS[entry.status] }}</span>
+            <span :class="badge">{{ statusLabel(entry) }}</span>
           </td>
-          <td :class="tableCell" class="max-lg:hidden">{{ entry.author.name }}</td>
+          <td :class="tableCell" class="max-lg:hidden">{{ writtenBy(entry) }}</td>
           <td :class="tableCell" class="max-xl:hidden">{{ entry.latestVersion }}</td>
           <td :class="tableCell" class="whitespace-nowrap max-xl:hidden">
             {{ formatDateTime(entry.updatedAt) }}
