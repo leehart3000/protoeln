@@ -13,6 +13,16 @@ ignores. Copy `backend/.env.example` to `backend/.env` and fill it in:
 - **ORCID**: the sandbox client's ID and secret. The client needs the redirect URI
   `http://127.0.0.1:5174/api/v1/auth/orcid/callback`.
 
+To keep the file (which holds passwords) outside the repository, save it somewhere else and give
+its full path in the `PROTOELN_ENV_FILE` environment variable, for example in `~/.zshrc`:
+
+```sh
+export PROTOELN_ENV_FILE="$HOME/protoeln-settings/.env"
+```
+
+`just backend-dev`, `just backend-demo-data` and `import-records` then read it from there.
+`just worker-dev` doesn't: Wrangler looks for settings only in the `backend` folder.
+
 ## Running
 
 In two terminals:

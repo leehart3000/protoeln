@@ -24,8 +24,9 @@ Worker's settings in Cloudflare can lift it: a stolen website session can't.
 
 ## Turning it on and off
 
-Locally, set `PROTOELN_READ_ONLY=true` in `backend/.env` and restart the API. On Cloudflare, it's
-one of the Worker's settings (`vars` in `backend/wrangler.jsonc`), so it changes with a deploy.
+Locally, set `PROTOELN_READ_ONLY=true` in your settings file (see `docs/development.md`) and
+restart the API. On Cloudflare, it's one of the Worker's settings (`vars` in
+`backend/wrangler.jsonc`), so it changes with a deploy.
 
 ## Importing data
 
