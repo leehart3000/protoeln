@@ -248,11 +248,19 @@ describe('lists of every notebook and entry', () => {
   })
 
   it.each([
-    [['Klug, Dana'], 'Klug, Dana'],
-    [['Harding, Rachel', 'Duan, Shili'], 'Harding, Rachel; Duan, Shili'],
-    [['Harding, Rachel', 'B', 'C', 'D'], 'Harding, Rachel and 3 others'],
-    [[], 'Not recorded'],
-  ])('credits an imported entry to %j, not to whoever imported it', async (authors, shown) => {
+    [['Klug, Dana'], 'Klug, Dana', 'Imported, original authors: Klug, Dana'],
+    [
+      ['Harding, Rachel', 'Duan, Shili'],
+      'Harding, Rachel; Duan, Shili',
+      'Imported, original authors: Harding, Rachel; Duan, Shili',
+    ],
+    [
+      ['Harding, Rachel', 'B', 'C', 'D'],
+      'Harding, Rachel and 3 others',
+      'Imported, original authors: Harding, Rachel and 3 others',
+    ],
+    [[], 'Not recorded', 'Imported'],
+  ])('credits an imported entry to %j, not to its importer', async (authors, shown, line) => {
     fakeApi({ '/api/v1/entries': [{ ...protocolSummary, ...where, originalAuthors: authors }] })
     await renderAt('/entries')
 
@@ -261,8 +269,18 @@ describe('lists of every notebook and entry', () => {
     expect(row.getByText(shown)).toBeInTheDocument()
     expect(row.queryByText('Josiah Carberry')).not.toBeInTheDocument()
     // Where it came from, and where it is in the workflow, are separate facts
-    expect(row.getByText('Imported')).toBeInTheDocument()
-    expect(row.getByText('Draft')).toBeInTheDocument()
+    const headers = screen.getAllByRole('columnheader').map((header) => header.textContent)
+    const status = row.getAllByRole('cell')[headers.indexOf('Status')]
+    expect(status).toHaveTextContent(/^Draft$/)
+    expect(link.nextElementSibling?.textContent?.trim()).toBe(line)
+  })
+
+  it('says nothing about importing for an entry written here', async () => {
+    fakeApi({ '/api/v1/entries': [{ ...protocolSummary, ...where, originalAuthors: null }] })
+    await renderAt('/entries')
+
+    const link = await screen.findByRole('link', { name: 'Bradford assay for total protein' })
+    expect(link.closest('tr')).not.toHaveTextContent('Imported')
   })
 })
 
@@ -307,9 +325,7 @@ describe('entry page', () => {
     expect(within(details).getByText('Imported by:').nextElementSibling).toHaveTextContent(
       'Josiah Carberry',
     )
-    const status = within(details).getByText('Status:').nextElementSibling as HTMLElement
-    expect(within(status).getByText('Draft')).toBeInTheDocument()
-    expect(within(status).getByText('Imported')).toBeInTheDocument()
+    expect(within(details).getByText('Status:').nextElementSibling).toHaveTextContent(/^Draft$/)
     expect(screen.getByRole('heading', { level: 2, name: 'Current draft' })).toBeInTheDocument()
     expect(within(details).getByText('Original authors:').nextElementSibling).toHaveTextContent(
       'Harding, Rachel; Duan, Shili',
