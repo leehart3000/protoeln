@@ -3,7 +3,13 @@ import { Router } from 'express'
 import { canEditNotebook, canEditProject } from '../access.ts'
 import { updateNotebook } from '../data/notebooks.ts'
 import { updateProject } from '../data/projects.ts'
-import { findNotebook, findPeople, findProjectByCode, findProjectById } from '../data/queries.ts'
+import {
+  findNotebook,
+  findOriginalAuthors,
+  findPeople,
+  findProjectByCode,
+  findProjectById,
+} from '../data/queries.ts'
 import { ForbiddenError } from '../errors.ts'
 import { BodyReader, checkCanRead, requireUser } from './context.ts'
 import { accessIn } from './routes.ts'
@@ -67,8 +73,9 @@ export function detailRoutes() {
       changes: { title, description },
     })
     const people = await findPeople([result.notebook.ownerId])
+    const authors = await findOriginalAuthors([result.notebook._id])
     res.json({
-      notebook: { ...notebookView(result.notebook, people), canEdit: true },
+      notebook: { ...notebookView(result.notebook, people, authors), canEdit: true },
       changed: result.changed,
     })
   })

@@ -177,9 +177,10 @@ describe('notebook page', () => {
     ).toHaveAttribute('href', '/entries/ELN-2026-0001')
     const details = screen.getByRole('region', { name: 'Details' })
     expect(within(details).getByText('Measuring protein in cell lysates.')).toBeInTheDocument()
-    expect(within(details).getByText('Kept by:').nextElementSibling).toHaveTextContent(
+    expect(within(details).getByText('Owner:').nextElementSibling).toHaveTextContent(
       'Josiah Carberry',
     )
+    expect(within(details).queryByText('Original authors:')).not.toBeInTheDocument()
     const row = screen.getByRole('link', { name: 'Bradford assay for total protein' }).closest('tr')
     expect(within(row!).getByText('Protocol')).toBeInTheDocument()
     expect(within(row!).getByText('Draft')).toBeInTheDocument()
@@ -187,6 +188,25 @@ describe('notebook page', () => {
     expect(within(trail).getByRole('link', { name: 'DEMO' })).toHaveAttribute(
       'href',
       '/projects/DEMO',
+    )
+  })
+
+  it('names its owner, and everyone who wrote its imported entries', async () => {
+    fakeApi({
+      [`/api/v1/notebooks/${notebook.id}`]: {
+        notebook: { ...notebook, originalAuthors: ['Harding, Rachel', 'B', 'C', 'D'] },
+        project: where.project,
+        entries: [],
+      },
+    })
+    await renderAt(`/notebooks/${notebook.id}`)
+
+    const details = await screen.findByRole('region', { name: 'Details' })
+    expect(within(details).getByText('Owner:').nextElementSibling).toHaveTextContent(
+      'Josiah Carberry',
+    )
+    expect(within(details).getByText('Original authors:').nextElementSibling).toHaveTextContent(
+      'Harding, Rachel; B; C; D',
     )
   })
 })
@@ -199,6 +219,21 @@ describe('lists of every notebook and entry', () => {
     const link = await screen.findByRole('link', { name: 'Protein assays' })
     expect(link).toHaveAttribute('href', `/notebooks/${notebook.id}`)
     expect(link.closest('tr')).toHaveTextContent('DEMO')
+    expect(screen.queryByText(/Original authors/)).not.toBeInTheDocument()
+  })
+
+  it('credits whoever wrote a notebook’s imported entries, beside its owner', async () => {
+    fakeApi({
+      '/api/v1/notebooks': [
+        { ...notebook, project: where.project, originalAuthors: ['Klug, Dana'] },
+      ],
+    })
+    await renderAt('/notebooks')
+
+    const link = await screen.findByRole('link', { name: 'Protein assays' })
+    const row = within(link.closest('tr')!)
+    expect(row.getByText('Original authors: Klug, Dana')).toBeInTheDocument()
+    expect(row.getByText('Josiah Carberry')).toBeInTheDocument()
   })
 
   it('lists every entry, saying where each is', async () => {

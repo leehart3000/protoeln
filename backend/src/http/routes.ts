@@ -15,6 +15,7 @@ import { fileInfoFor } from '../data/files.ts'
 import {
   findEntryByCode,
   findNotebook,
+  findOriginalAuthors,
   findPeople,
   findPeopleNamedIn,
   findProjectByCode,
@@ -151,9 +152,10 @@ export function readRoutes(
     checkCanRead(res, project)
     const notebooks = await listNotebooks(project._id)
     const people = await findPeople(notebooks.map((notebook) => notebook.ownerId))
+    const authors = await findOriginalAuthors(notebooks.map((notebook) => notebook._id))
     res.json({
       project: projectView(project, accessIn(project, user)),
-      notebooks: notebooks.map((notebook) => notebookView(notebook, people)),
+      notebooks: notebooks.map((notebook) => notebookView(notebook, people, authors)),
     })
   })
 
@@ -161,9 +163,10 @@ export function readRoutes(
   router.get('/notebooks', async (_req, res) => {
     const { notebooks, projectOf } = await readableNotebooks(res)
     const people = await findPeople(notebooks.map((notebook) => notebook.ownerId))
+    const authors = await findOriginalAuthors(notebooks.map((notebook) => notebook._id))
     res.json(
       notebooks.map((notebook) => ({
-        ...notebookView(notebook, people),
+        ...notebookView(notebook, people, authors),
         project: projectRef(projectOf(notebook)),
       })),
     )
@@ -176,9 +179,10 @@ export function readRoutes(
     checkCanRead(res, project)
     const entries = await listEntries(notebook._id)
     const people = await findPeople([notebook.ownerId, ...entries.map((entry) => entry.authorId)])
+    const authors = await findOriginalAuthors([notebook._id])
     res.json({
       notebook: {
-        ...notebookView(notebook, people),
+        ...notebookView(notebook, people, authors),
         canEdit: canEditNotebook(notebook, project, user),
       },
       project: { ...projectRef(project), canContribute: canContribute(project, user) },

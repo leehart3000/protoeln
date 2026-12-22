@@ -66,8 +66,13 @@ const crumbs = computed(() =>
               data.project.title
             }}</RouterLink>
           </dd>
-          <dt :class="detailTerm">Kept by:</dt>
+          <dt :class="detailTerm">Owner:</dt>
           <dd :class="detailValue">{{ data.notebook.owner.name }}</dd>
+          <!-- Who wrote its imported entries, who may have no account here -->
+          <template v-if="data.notebook.originalAuthors?.length">
+            <dt :class="detailTerm">Original authors:</dt>
+            <dd :class="detailValue">{{ data.notebook.originalAuthors.join('; ') }}</dd>
+          </template>
           <dt :class="detailTerm">Created:</dt>
           <dd :class="detailValue">{{ formatDate(data.notebook.createdAt) }}</dd>
         </dl>

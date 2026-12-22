@@ -95,12 +95,20 @@ export function notebookRef(notebook: { _id: Id; title: string }) {
   return { id: notebook._id.toHexString(), title: notebook.title }
 }
 
-export function notebookView(notebook: NotebookRecord, people: People) {
+// `owner` is the person whose notebook it is here. Imported entries were written by others:
+// `originalAuthors` gives their names, by notebook id (see findOriginalAuthors in
+// data/queries.ts).
+export function notebookView(
+  notebook: NotebookRecord,
+  people: People,
+  originalAuthors: Map<string, string[]> = new Map(),
+) {
   return {
     id: notebook._id.toHexString(),
     title: notebook.title,
     description: notebook.description,
     owner: person(people, notebook.ownerId),
+    originalAuthors: originalAuthors.get(notebook._id.toHexString()) ?? [],
     createdAt: notebook.createdAt,
     updatedAt: notebook.updatedAt,
   }

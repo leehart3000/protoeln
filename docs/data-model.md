@@ -358,6 +358,11 @@ Everyone with a role in a project is one of its *members*.
 
 Entries belong to their authors: only the author and any co-authors they add can edit an entry.
 
+A record's owner and the people who wrote it can differ. A notebook's owner, and an entry's author
+in the database, are people with an ORCID iD who hold the record in ProtoELN and control it. An
+imported entry was written by someone else, who may have no account: its `source` names them, and
+pages and lists credit them as its original authors, as they do for the notebook it's in.
+
 ## Search
 
 *Planned, not built yet.*

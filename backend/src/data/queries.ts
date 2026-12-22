@@ -110,6 +110,24 @@ export async function listEntriesIn(notebookIds: mongoose.Types.ObjectId[], link
     .lean()
 }
 
+// Who wrote the imported entries in these notebooks, by notebook id: each name once, in the order
+// of the entries' codes. (Notebooks with no imported entries aren't in it.)
+export async function findOriginalAuthors(notebookIds: mongoose.Types.ObjectId[]) {
+  const imported = await EntryModel.find({
+    notebookId: { $in: notebookIds },
+    'source.authors.0': { $exists: true },
+  })
+    .select('notebookId source.authors')
+    .sort({ code: 1 })
+    .lean()
+  const authors = new Map<string, string[]>()
+  for (const { notebookId, source } of imported) {
+    const id = notebookId.toHexString()
+    authors.set(id, [...new Set([...(authors.get(id) ?? []), ...(source?.authors ?? [])])])
+  }
+  return authors
+}
+
 // The versions (of any entry) that link to an entry, by its code: which entry, and which version
 export async function versionsLinkingTo(code: string) {
   return EntryVersionModel.find({ linkedEntries: code })
