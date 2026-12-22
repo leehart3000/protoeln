@@ -53,7 +53,11 @@ export interface Notebook {
   id: string
   title: string
   description: string
+  // The person whose notebook it is here
   owner: Person
+  // Who wrote its imported entries, each once (missing while the API is still being updated, just
+  // after a deploy)
+  originalAuthors?: string[]
   // On a notebook's own page: whether the visitor can change its title and description
   canEdit?: boolean
   createdAt: string

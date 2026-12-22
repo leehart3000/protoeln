@@ -26,6 +26,7 @@ export const notebook: Notebook = {
   title: 'Protein assays',
   description: 'Measuring protein in cell lysates.',
   owner: carberry,
+  originalAuthors: [],
   createdAt: when,
   updatedAt: when,
 }

@@ -108,6 +108,23 @@ describe('importRecords', () => {
     }
   })
 
+  it('credits the original authors of a notebook’s entries, each once, beside its owner', async () => {
+    const [first, second] = plan.records
+    const records = [first!, { ...second!, authors: ['Edwards, Aled', 'Duan, Shili'] }]
+    await importRecords({ ...plan, records }, IMPORTER, store)
+
+    const { _id } = await NotebookModel.findOne().orFail().lean()
+    const all = await api().get('/api/v1/notebooks')
+    const inProject = await api().get('/api/v1/projects/HTT')
+    const one = await api().get(`/api/v1/notebooks/${_id.toHexString()}`)
+
+    for (const notebook of [all.body[0], inProject.body.notebooks[0], one.body.notebook]) {
+      // Record 1 (published first, so it has the first code), then record 2
+      expect(notebook.originalAuthors).toEqual(['Edwards, Aled', 'Duan, Shili', 'Harding, Rachel'])
+      expect(notebook.owner.name).toBe('Importer')
+    }
+  })
+
   it('adds only the records not imported yet, when run again', async () => {
     await importRecords({ ...plan, records: [plan.records[0]!] }, IMPORTER, store)
     const result = await importRecords(plan, IMPORTER, store)

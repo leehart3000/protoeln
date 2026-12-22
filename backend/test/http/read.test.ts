@@ -160,6 +160,7 @@ describe('GET /api/v1/projects/:code', () => {
         id: privateNotebookId,
         title: 'Western blots',
         owner: { name: 'Member', orcid: '0000-0002-1825-0097' },
+        originalAuthors: [],
       }),
     ])
   })

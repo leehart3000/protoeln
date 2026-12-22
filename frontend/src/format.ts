@@ -59,13 +59,17 @@ export function statusLabel(entry: Pick<EntrySummary, 'status' | 'originalAuthor
     : STATUS_LABELS[entry.status]
 }
 
-// Who wrote an entry, for lists: an imported entry's original authors (the first, if there are
-// more than three; its page names them all), never whoever imported it
+// Names for a list, where there's little room: up to three of them, or else the first and how
+// many others (the record's own page names them all)
+export function shortNames(names: string[]) {
+  return names.length > 3 ? `${names[0]} and ${names.length - 1} others` : names.join('; ')
+}
+
+// Who wrote an entry, for lists: an imported entry's original authors, never whoever imported it
 export function writtenBy(entry: Pick<EntrySummary, 'author' | 'originalAuthors'>) {
   const authors = entry.originalAuthors
   if (!authors) return entry.author.name
-  if (authors.length === 0) return 'Not recorded'
-  return authors.length > 3 ? `${authors[0]} and ${authors.length - 1} others` : authors.join('; ')
+  return authors.length === 0 ? 'Not recorded' : shortNames(authors)
 }
 
 export const ROLE_LABELS: Record<ProjectRole, string> = {

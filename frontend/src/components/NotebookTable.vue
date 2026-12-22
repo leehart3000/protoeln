@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Notebook, ProjectRef } from '../api'
-import { formatDateTime } from '../format'
+import { formatDateTime, shortNames } from '../format'
 import {
   rowLink,
   table,
@@ -13,7 +13,8 @@ import {
 import RowDetails from './RowDetails.vue'
 
 // A table of notebooks, each row linking to its notebook. With `showProject` (in the list of
-// every notebook), it also says which project each is in.
+// every notebook), it also says which project each is in. Under its title it credits whoever wrote
+// its imported entries, as its owner is the person who keeps it here.
 defineProps<{ notebooks: (Notebook & { project?: ProjectRef })[]; showProject?: boolean }>()
 </script>
 
@@ -36,6 +37,9 @@ defineProps<{ notebooks: (Notebook & { project?: ProjectRef })[]; showProject?: 
             <RouterLink :to="`/notebooks/${notebook.id}`" :class="rowLink">
               {{ notebook.title }}
             </RouterLink>
+            <p v-if="notebook.originalAuthors?.length" class="mt-1 text-xs text-muted">
+              Original authors: {{ shortNames(notebook.originalAuthors) }}
+            </p>
             <!-- Its project, under its title when there's no room for the Project column -->
             <p v-if="showProject" class="mt-1 font-mono text-xs text-muted md:hidden">
               {{ notebook.project?.code }}
