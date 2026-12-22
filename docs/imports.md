@@ -105,9 +105,9 @@ aren't sent again.
 pnpm --dir backend import-records FOLDER --as YOUR-ORCID-iD --into DATABASE
 ```
 
-To import into another site's database (such as staging), put that site's settings in a file
-such as `backend/.env.staging` (git ignores it) and run, from the `backend` folder:
+To import into another site's database (such as staging), put that site's settings in a file of
+its own, outside the repository, and give its full path:
 
 ```sh
-node --env-file=.env.staging src/import-records.ts FOLDER --as YOUR-ORCID-iD --into DATABASE
+PROTOELN_ENV_FILE=/FULL/PATH/TO/.env.staging pnpm --dir backend import-records FOLDER --as YOUR-ORCID-iD --into DATABASE
 ```
