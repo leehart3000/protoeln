@@ -184,6 +184,7 @@ describe('notebook page', () => {
     const row = screen.getByRole('link', { name: 'Bradford assay for total protein' }).closest('tr')
     expect(within(row!).getByText('Protocol')).toBeInTheDocument()
     expect(within(row!).getByText('Draft')).toBeInTheDocument()
+    expect(within(row!).queryByText('Imported')).not.toBeInTheDocument()
     const trail = screen.getByRole('navigation', { name: 'Breadcrumb' })
     expect(within(trail).getByRole('link', { name: 'DEMO' })).toHaveAttribute(
       'href',
@@ -259,8 +260,9 @@ describe('lists of every notebook and entry', () => {
     const row = within(link.closest('tr')!)
     expect(row.getByText(shown)).toBeInTheDocument()
     expect(row.queryByText('Josiah Carberry')).not.toBeInTheDocument()
+    // Where it came from, and where it is in the workflow, are separate facts
     expect(row.getByText('Imported')).toBeInTheDocument()
-    expect(row.queryByText('Draft')).not.toBeInTheDocument()
+    expect(row.getByText('Draft')).toBeInTheDocument()
   })
 })
 
@@ -305,9 +307,10 @@ describe('entry page', () => {
     expect(within(details).getByText('Imported by:').nextElementSibling).toHaveTextContent(
       'Josiah Carberry',
     )
-    expect(within(details).getByText('Status:').nextElementSibling).toHaveTextContent('Imported')
-    expect(screen.getByRole('heading', { level: 2, name: 'Content' })).toBeInTheDocument()
-    expect(screen.queryByText('Current draft')).not.toBeInTheDocument()
+    const status = within(details).getByText('Status:').nextElementSibling as HTMLElement
+    expect(within(status).getByText('Draft')).toBeInTheDocument()
+    expect(within(status).getByText('Imported')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Current draft' })).toBeInTheDocument()
     expect(within(details).getByText('Original authors:').nextElementSibling).toHaveTextContent(
       'Harding, Rachel; Duan, Shili',
     )
@@ -332,7 +335,7 @@ describe('entry page', () => {
 
     const details = await screen.findByRole('region', { name: 'Details' })
     expect(within(details).getByText('Author:')).toBeInTheDocument()
-    expect(within(details).getByText('Status:').nextElementSibling).toHaveTextContent('Draft')
+    expect(within(details).getByText('Status:').nextElementSibling).toHaveTextContent(/^Draft$/)
     expect(screen.getByRole('heading', { level: 2, name: 'Current draft' })).toBeInTheDocument()
     expect(within(details).queryByText('Source')).not.toBeInTheDocument()
   })

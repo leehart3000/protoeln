@@ -24,12 +24,13 @@ This repository has the tools: the import command, a check, and a converter for 
 
 ## Credit
 
-The person who runs an import is shown on each entry's page, as "Imported by". No account is
-made in anyone else's name. Lists of entries name the original authors, and show the entry as
-"Imported" rather than a draft. Each entry credits the record's original authors by name, with a
-link to the record, its DOI, publication date, licence, citation, and what was changed. A
-project of imported records should also say that it isn't connected with, or endorsed by, the
-authors (as CC BY 4.0 asks). Each entry gets a first version, noting where it was imported from.
+The person who runs an import is shown on each entry's page, as "Imported by". No account is made
+in anyone else's name. Lists of entries name the original authors, and label the entry "Imported"
+beside its status (it's a draft here, as its owner can edit it). Each entry credits the record's
+original authors by name, with a link to the record, its DOI, publication date, licence, citation,
+and what was changed. A project of imported records should also say that it isn't connected with,
+or endorsed by, the authors (as CC BY 4.0 asks). Each entry gets a first version, noting where it
+was imported from.
 
 ## Adding a record from a Word file
 

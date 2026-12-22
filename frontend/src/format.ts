@@ -52,13 +52,6 @@ export const STATUS_LABELS: Record<EntryStatus, string> = {
   witnessed: 'Witnessed',
 }
 
-// An entry's status. An imported entry was published elsewhere, so it isn't called a draft.
-export function statusLabel(entry: Pick<EntrySummary, 'status' | 'originalAuthors'>) {
-  return entry.originalAuthors && entry.status === 'draft'
-    ? 'Imported'
-    : STATUS_LABELS[entry.status]
-}
-
 // Names for a list, where there's little room: up to three of them, or else the first and how
 // many others (the record's own page names them all)
 export function shortNames(names: string[]) {

@@ -20,7 +20,7 @@ import PageTitle from '../components/PageTitle.vue'
 import QueryStatus from '../components/QueryStatus.vue'
 import RowDetails from '../components/RowDetails.vue'
 import VersionForm from '../components/VersionForm.vue'
-import { formatDateTime, KIND_LABELS, statusLabel } from '../format'
+import { formatDateTime, KIND_LABELS, STATUS_LABELS } from '../format'
 import { EditIcon, HistoryIntactIcon, HistoryProblemIcon, LoadingIcon, VersionIcon } from '../icons'
 import { KIND_ICONS } from '../kinds'
 import { READ_ONLY_REASON } from '../permissions'
@@ -157,8 +157,10 @@ const crumbs = computed(() =>
           <dt :class="detailTerm">Kind:</dt>
           <dd :class="detailValue">{{ KIND_LABELS[data.entry.kind] }}</dd>
           <dt :class="detailTerm">Status:</dt>
-          <dd :class="detailValue">
-            <span :class="badge">{{ statusLabel(data.entry) }}</span>
+          <!-- Where it is in the workflow, and that it came from elsewhere: separate facts -->
+          <dd :class="detailValue" class="flex flex-wrap gap-1.5">
+            <span :class="badge">{{ STATUS_LABELS[data.entry.status] }}</span>
+            <span v-if="source" :class="badge">Imported</span>
           </dd>
           <!-- An imported entry's author is whoever imported it; its original authors are below -->
           <dt :class="detailTerm">{{ source ? 'Imported by:' : 'Author:' }}</dt>
@@ -184,10 +186,7 @@ const crumbs = computed(() =>
 
       <section aria-labelledby="draft-heading" class="mt-8">
         <div class="flex flex-wrap items-center gap-3">
-          <!-- An imported entry was published elsewhere, so it isn't called a draft -->
-          <h2 id="draft-heading" :class="sectionHeading">
-            {{ source ? 'Content' : 'Current draft' }}
-          </h2>
+          <h2 id="draft-heading" :class="sectionHeading">Current draft</h2>
           <template v-if="data.entry.canEdit && readOnly">
             <DisabledButton
               :icon="EditIcon"
