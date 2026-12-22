@@ -157,10 +157,8 @@ const crumbs = computed(() =>
           <dt :class="detailTerm">Kind:</dt>
           <dd :class="detailValue">{{ KIND_LABELS[data.entry.kind] }}</dd>
           <dt :class="detailTerm">Status:</dt>
-          <!-- Where it is in the workflow, and that it came from elsewhere: separate facts -->
-          <dd :class="detailValue" class="flex flex-wrap gap-1.5">
+          <dd :class="detailValue">
             <span :class="badge">{{ STATUS_LABELS[data.entry.status] }}</span>
-            <span v-if="source" :class="badge">Imported</span>
           </dd>
           <!-- An imported entry's author is whoever imported it; its original authors are below -->
           <dt :class="detailTerm">{{ source ? 'Imported by:' : 'Author:' }}</dt>
