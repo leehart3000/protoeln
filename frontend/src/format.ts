@@ -1,4 +1,4 @@
-import type { EntryKind, EntryStatus, ProjectRole } from './api'
+import type { EntryKind, EntryStatus, EntrySummary, ProjectRole } from './api'
 
 // A date, as in "3 November 2026" (as in ProtoLIMS)
 export function formatDate(value: string) {
@@ -50,6 +50,22 @@ export const STATUS_LABELS: Record<EntryStatus, string> = {
   approved: 'Approved',
   signed: 'Signed',
   witnessed: 'Witnessed',
+}
+
+// An entry's status. An imported entry was published elsewhere, so it isn't called a draft.
+export function statusLabel(entry: Pick<EntrySummary, 'status' | 'originalAuthors'>) {
+  return entry.originalAuthors && entry.status === 'draft'
+    ? 'Imported'
+    : STATUS_LABELS[entry.status]
+}
+
+// Who wrote an entry, for lists: an imported entry's original authors (the first, if there are
+// more than three; its page names them all), never whoever imported it
+export function writtenBy(entry: Pick<EntrySummary, 'author' | 'originalAuthors'>) {
+  const authors = entry.originalAuthors
+  if (!authors) return entry.author.name
+  if (authors.length === 0) return 'Not recorded'
+  return authors.length > 3 ? `${authors[0]} and ${authors.length - 1} others` : authors.join('; ')
 }
 
 export const ROLE_LABELS: Record<ProjectRole, string> = {

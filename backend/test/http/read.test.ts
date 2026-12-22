@@ -188,6 +188,8 @@ describe('GET /api/v1/notebooks/:id', () => {
       name: 'Member',
       orcid: '0000-0002-1825-0097',
     })
+    // Written here, not imported
+    expect(response.body.entries[0].originalAuthors).toBeNull()
     expect(response.body.entries[0].content).toBeUndefined()
   })
 

@@ -75,7 +75,11 @@ export interface EntrySummary {
   kind: EntryKind
   title: string
   status: EntryStatus
+  // The person here whose entry it is: for an imported entry, whoever imported it
   author: Person
+  // Who wrote an imported entry (null for one written here; missing while the API is still
+  // being updated, just after a deploy)
+  originalAuthors?: string[] | null
   latestVersion: number
   updatedAt: string
 }
