@@ -1,8 +1,12 @@
 # Data model
 
-ProtoELN is an electronic lab notebook (ELN). It follows standard ELN practice: entries belong
-to their authors, every change is recorded, versions are immutable, and signed entries are
-locked. Data is never changed invisibly: originals are kept exactly as received.
+ProtoELN is an electronic lab notebook (ELN). It's designed around standard ELN practice: entries
+belong to their authors, every change is recorded, versions are immutable, and signed entries
+are locked. Data is never changed invisibly: originals are kept exactly as received.
+
+**This is the whole design, and parts of it aren't built yet.** Planned: signatures, reviews,
+comments, data items, templates, search, addenda, redaction, and saving automatically (for now,
+a draft is saved with the Save button). Sections about these say so.
 
 ProtoELN stores its records in MongoDB through Mongoose, kept in one layer of the API so that
 another database could back a different instance. Images and other large files are stored in an
@@ -34,12 +38,12 @@ attached to with `target: { type, id }`.
 | `entries` | The current state of each entry, including its saved draft |
 | `entry_changes` | One record per save: who, when, and what changed (a diff) |
 | `entry_versions` | Immutable, numbered, hash-chained snapshots of an entry |
-| `signatures` | Author, reviewer and witness signatures on a version |
-| `reviews` | Review requests and their outcomes |
-| `comments` | Comments on an entry, a version or a block within it |
-| `data_items` | Structured data: pasted tables, CSV and JSON files, API results, links to large raw data |
+| `signatures` | (Planned) Author, reviewer and witness signatures on a version |
+| `reviews` | (Planned) Review requests and their outcomes |
+| `comments` | (Planned) Comments on an entry, a version or a block within it |
+| `data_items` | (Planned) Structured data: pasted tables, CSV and JSON files, API results, links to large raw data |
 | `files` | Images, PDFs and other files that are stored and shown, but not tidied |
-| `templates` | Starting points for new entries |
+| `templates` | (Planned) Starting points for new entries |
 | `counters` | Internal: the next number in each sequence, such as entry codes (`ELN-2026-0042`) |
 
 In the interface, data items are called **data** ("Add data").
@@ -207,11 +211,11 @@ Three separate actions:
 
 | Action | When | What is stored |
 | --- | --- | --- |
-| **Save** | Automatically while editing, or with Ctrl+S | The draft on the entry, plus an `entry_changes` record: who, when and a diff |
+| **Save** | With the Save button (planned: automatically while editing) | The draft on the entry, plus an `entry_changes` record: who, when and a diff |
 | **Create version** | Deliberately, when the author chooses | A full, immutable, numbered snapshot in `entry_versions`, with an optional note |
-| **Sign** | Deliberately, on a specific version | A `signatures` record; the author's signature locks the entry |
+| **Sign** (planned) | Deliberately, on a specific version | A `signatures` record; the author's signature locks the entry |
 
-Drafts are saved to the server, so closing the browser loses nothing. The `entry_changes`
+Drafts are saved to the server. The `entry_changes`
 records make the audit trail complete without storing a full copy on every save: each records
 the change as a JSON Patch (RFC 6902), from which any earlier draft can be rebuilt. A save is
 refused if someone else has saved the entry since the editor loaded it, rather than silently
@@ -225,6 +229,8 @@ so any later change to a stored version would be detectable. ProtoELN can recalc
 to check an entry's history, reporting any version that has been changed, removed or unchained.
 
 ## Signatures
+
+*Planned, not built yet.*
 
 A signature is a recorded statement, made by an identified person, about one specific version.
 
@@ -249,6 +255,8 @@ are not qualified electronic signatures.** The demo at protoeln.org is read-only
 
 ## Status and review
 
+*Planned, not built yet: for now, every entry is a draft.*
+
 ```text
 draft → in review → changes requested → approved → signed → witnessed
 ```
@@ -268,6 +276,8 @@ witness) on their home page.
 
 ## Corrections
 
+*Editing a draft works now; superseding, addenda and redaction are planned.*
+
 | Situation | What happens |
 | --- | --- |
 | Content or data not yet in any version | Can be edited or deleted |
@@ -278,6 +288,8 @@ witness) on their home page.
 Nothing in a version is deleted through the app.
 
 ## Data items
+
+*Planned, not built yet.*
 
 A data item is one piece of structured data attached to an entry: cells pasted from a
 spreadsheet, an instrument's CSV or JSON export, a result posted by a script or pipeline, or a
@@ -347,6 +359,8 @@ Everyone with a role in a project is one of its *members*.
 Entries belong to their authors: only the author and any co-authors they add can edit an entry.
 
 ## Search
+
+*Planned, not built yet.*
 
 Atlas Search allows three indexes on the free M0 cluster. ProtoELN plans to use one for entries
 (title, plain text, tags and entities), one for data items, and one vector index for the
