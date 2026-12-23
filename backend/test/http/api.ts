@@ -17,9 +17,19 @@ async function authenticateForTests(req: Request): Promise<CurrentUser | null> {
 }
 
 // With `readOnly`, as the site is when its read-only lock is on. Anyone can read public
-// projects, as on protoeln.org, unless `publicRead` is false. With `files`, it keeps files there.
-export function api(
-  options: { readOnly?: boolean; publicRead?: boolean; files?: FileStore | null } = {},
-) {
-  return request(createApp({ authenticate: authenticateForTests, publicRead: true, ...options }))
+// projects, as on protoeln.org, unless `publicRead` is false. With `files`, it keeps files there,
+// and with `workerSendsFiles` it is as on Cloudflare.
+export interface ApiOptions {
+  readOnly?: boolean
+  publicRead?: boolean
+  files?: FileStore | null
+  workerSendsFiles?: boolean
+}
+
+export function testApp(options: ApiOptions = {}) {
+  return createApp({ authenticate: authenticateForTests, publicRead: true, ...options })
+}
+
+export function api(options: ApiOptions = {}) {
+  return request(testApp(options))
 }

@@ -19,7 +19,7 @@ itself, so the browser never holds any tokens:
 | Request | Does |
 | --- | --- |
 | `GET /api/v1/auth/orcid/login?returnTo=/page` | Sends the browser to ORCID, with a random state (also kept in a 10-minute cookie) and nonce. A browser on another host name for the site is first moved to the public address |
-| `GET /api/v1/auth/orcid/callback` | Where ORCID sends the browser back. Checks the state, swaps the one-time code for an ID token, checks the token's signature against ORCID's published keys (and its issuer, audience, age and nonce), remembers the person by their ORCID iD, sets the session cookie, and goes back to `returnTo` (a page on this site only) |
+| `GET /api/v1/auth/orcid/callback` | Where ORCID sends the browser back. Checks the state, swaps the one-time code for an ID token, checks the token's signature against ORCID's published keys (and its issuer, audience, age and nonce), remembers the person by their ORCID iD, sets the session cookie, and goes back to `returnTo` (a page on this site only, of at most 500 characters; otherwise the home page) |
 | `POST /api/v1/auth/logout` | Ends the session (204) |
 
 The session cookie (`protoeln_session`) is HttpOnly, so page scripts can't read it, and
@@ -57,6 +57,7 @@ projects don't reveal that they exist.
 | `GET /api/v1/entries/:code/versions` | Summaries of the entry's versions (no content), newest first |
 | `GET /api/v1/entries/:code/versions/:number` | One version in full, with its plain-text and Markdown copies, and `contentPeople` (as for an entry) |
 | `GET /api/v1/entries/:code/history-check` | `{ intact, problems }`: reports versions that are missing or extra, or don't match their hashes or copies (see [Saving, versions and signing](data-model.md#saving-versions-and-signing) for what it can't find). `intact` means no problems were found |
+| `GET /api/v1/files/:sha256` | The bytes of a file that an entry the requester can read shows, in its current draft or a version: an image to show, or anything else as a download. Not JSON. The browser may keep a copy for an hour, and is answered 304 if it has the file already. `HEAD` gives the same headers without the file. Partial downloads (`Range`) aren't supported |
 
 ### What responses show
 

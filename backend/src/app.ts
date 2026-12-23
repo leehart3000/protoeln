@@ -28,6 +28,8 @@ export interface AppOptions {
   publicRead?: boolean
   // Where files are kept (see files/store.ts); from the settings, unless given here (in tests)
   files?: FileStore | null
+  // Set on Cloudflare, where the Worker in front sends files itself (see http/worker-files.ts)
+  workerSendsFiles?: boolean
 }
 
 // Every route is under a versioned prefix, as in ProtoLIMS, so a later, incompatible version of
@@ -70,7 +72,7 @@ export function createApp(options: AppOptions = {}) {
   app.use(API, memberRoutes({ orcidBaseUrl }))
   const fileSettings = options.config?.files
   const files = options.files ?? (fileSettings ? s3Store(fileSettings) : null)
-  app.use(API, fileRoutes(files))
+  app.use(API, fileRoutes(files, options.workerSendsFiles))
 
   app.use(notFound)
   app.use(handleErrors)

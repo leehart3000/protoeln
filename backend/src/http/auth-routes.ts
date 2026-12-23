@@ -26,9 +26,13 @@ import { readCookie, SESSION_COOKIE, SIGN_IN_COOKIE } from './cookies.ts'
 
 const INVALID_SIGN_IN = "This sign-in has expired or isn't valid. Please sign in again."
 
+// The longest returnTo kept: anyone can start a sign-in, and each one is stored
+const MAX_RETURN_TO = 500
+
 // Only go back to a page on this site: a path starting with a single slash
 export function safeReturnTo(value: unknown): string {
   return typeof value === 'string' &&
+    value.length <= MAX_RETURN_TO &&
     value.startsWith('/') &&
     !value.startsWith('//') &&
     !value.startsWith('/\\')

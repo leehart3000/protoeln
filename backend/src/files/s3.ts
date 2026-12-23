@@ -31,6 +31,17 @@ function passing(response: Response) {
   return response.status >= 500 || response.status === 429
 }
 
+// Lets go of an answer whose body won't be read, so its connection isn't left open
+async function drop(response: Response) {
+  await response.body?.cancel().catch(() => undefined)
+}
+
+// How long the body is, if the store says; a compressed answer's length is of other bytes
+function sizeOf(response: Response) {
+  const length = response.headers.get('Content-Length')
+  return length === null || response.headers.has('Content-Encoding') ? null : Number(length)
+}
+
 export function s3Store(
   settings: S3Settings,
   fetchImpl: typeof fetch = fetch,
@@ -55,6 +66,7 @@ export function s3Store(
         const request = await client.sign(address(key) + query, init)
         const response = await fetchImpl(request)
         if (!passing(response) || attempt === ATTEMPTS) return response
+        await drop(response)
       } catch (error) {
         if (attempt === ATTEMPTS) throw error
       }
@@ -127,12 +139,18 @@ export function s3Store(
     },
     async get(key) {
       const response = await send(key, { method: 'GET' })
-      if (response.status === 404) return null
+      if (response.status === 404) {
+        await drop(response)
+        return null
+      }
       if (!response.ok) {
+        await drop(response)
         throw new Error(`The file store couldn't give ${key}: ${response.status}`)
       }
+      // Passed on as it arrives, so a failure from here on isn't tried again
       return {
-        body: new Uint8Array(await response.arrayBuffer()),
+        body: response.body ?? new Blob([]).stream(),
+        size: sizeOf(response),
         contentType: response.headers.get('Content-Type') ?? 'application/octet-stream',
       }
     },

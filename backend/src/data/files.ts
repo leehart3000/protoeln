@@ -18,7 +18,7 @@ export function sha256Of(body: Uint8Array) {
   return createHash('sha256').update(body).digest('hex')
 }
 
-// The largest file kept: the API reads a file whole to serve it
+// The largest file kept: adding one holds it whole in memory (serving one doesn't)
 export const MAX_FILE_BYTES = 25 * 1024 * 1024
 
 function contains(body: Uint8Array, text: string, encoding: 'latin1' | 'utf16le') {

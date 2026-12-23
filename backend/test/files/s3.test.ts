@@ -46,14 +46,16 @@ describe('s3Store', () => {
   it('gives a file back, or null if there is none', async () => {
     const { store } = fakeS3((request) =>
       request.url.endsWith('/here')
-        ? new Response(new Uint8Array([7, 8]), { headers: { 'Content-Type': 'image/png' } })
+        ? new Response(new Uint8Array([7, 8]), {
+            headers: { 'Content-Type': 'image/png', 'Content-Length': '2' },
+          })
         : new Response(null, { status: 404 }),
     )
 
-    expect(await store.get('here')).toEqual({
-      body: new Uint8Array([7, 8]),
-      contentType: 'image/png',
-    })
+    const stored = await store.get('here')
+    expect(stored).toMatchObject({ size: 2, contentType: 'image/png' })
+    expect(stored!.body).toBeInstanceOf(ReadableStream)
+    expect(await new Response(stored!.body).bytes()).toEqual(new Uint8Array([7, 8]))
     expect(await store.get('missing')).toBeNull()
     expect(await store.has('here')).toBe(true)
     expect(await store.has('missing')).toBe(false)
@@ -122,6 +124,32 @@ describe('s3Store', () => {
     await store.put('x', new Uint8Array([1]), 'image/png')
 
     expect(requests).toHaveLength(3)
+  })
+
+  it('tries to get a file again, letting go of the answers it drops', async () => {
+    let calls = 0
+    let cancelled = 0
+    const busy = () =>
+      new Response(new ReadableStream({ cancel: () => void (cancelled += 1) }), { status: 503 })
+    const { store, requests } = fakeS3(() => {
+      calls += 1
+      return calls < 3 ? busy() : new Response('gel')
+    })
+
+    const stored = await store.get('x')
+
+    expect(await new Response(stored!.body).text()).toBe('gel')
+    expect(requests).toHaveLength(3)
+    expect(cancelled).toBe(2)
+  })
+
+  it('gives no size for a compressed answer, whose length is of other bytes', async () => {
+    const { store } = fakeS3(
+      () =>
+        new Response('gel', { headers: { 'Content-Length': '23', 'Content-Encoding': 'gzip' } }),
+    )
+
+    expect((await store.get('x'))!.size).toBeNull()
   })
 
   it('gives up after a few tries, and abandons a large upload that fails', async () => {
