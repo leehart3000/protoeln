@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, within } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
 
 import { notebook, project, protocol, protocolSummary, versions } from './fixtures'
 
@@ -34,6 +35,57 @@ describe('home page', () => {
       'href',
       '/entries',
     )
+  })
+
+  // A card's grey bar is hidden from screen readers, so it can only be found by this
+  const bar = (link: HTMLElement) => link.querySelector('[aria-hidden="true"].bg-line')
+
+  it('shows a grey bar, not a dash, on each card while its count is loading', async () => {
+    fakeApi({}).mockImplementation(() => new Promise<Response>(() => {}))
+    await renderAt('/')
+
+    const cards = within(screen.getByRole('list', { name: "What's here" }))
+    for (const name of ['Projects', 'Notebooks', 'Entries']) {
+      const link = cards.getByRole('link', { name })
+      expect(bar(link)).toBeInTheDocument()
+      expect(link).not.toHaveTextContent('–')
+    }
+  })
+
+  it('shows only the label on a card whose list could not be loaded', async () => {
+    fakeApi({
+      '/api/v1/projects': new Response('', { status: 500 }),
+      '/api/v1/notebooks': [{ ...notebook, project: where.project }],
+      '/api/v1/entries': [],
+    })
+    await renderAt('/')
+
+    expect(await screen.findByRole('link', { name: '1 Notebook' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: '0 Entries' })).toBeInTheDocument()
+    const cards = within(screen.getByRole('list', { name: "What's here" }))
+    const link = cards.getByRole('link', { name: 'Projects' })
+    await vi.waitFor(() => expect(bar(link)).not.toBeInTheDocument())
+    expect(link.textContent.trim()).toBe('Projects')
+    expect(link).toHaveAttribute('href', '/projects')
+  })
+
+  it('keeps a count that has loaded when a later refresh fails', async () => {
+    const answers: Record<string, unknown> = { '/api/v1/projects': [project] }
+    const fetchMock = fakeApi(answers)
+    const projectRequests = () =>
+      fetchMock.mock.calls.filter(([url]) => url === '/api/v1/projects').length
+    await renderAt('/')
+    await screen.findByRole('link', { name: '1 Project' })
+
+    answers['/api/v1/projects'] = new Response('', { status: 500 })
+    await userEvent.click(screen.getByRole('link', { name: 'About' }))
+    await screen.findByRole('heading', { level: 1, name: /About/ })
+    await userEvent.click(screen.getByRole('link', { name: 'ProtoELN' }))
+
+    await vi.waitFor(() => expect(projectRequests()).toBe(2))
+    // Time for the failure to reach the page
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.getByRole('link', { name: '1 Project' })).toBeInTheDocument()
   })
 })
 

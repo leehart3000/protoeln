@@ -44,14 +44,18 @@ const KINDS: {
 
 const lists = KINDS.map((kind) => useQuery({ queryKey: [kind.queryKey], queryFn: kind.fetchAll }))
 
-// Each card's count, as in "3 Entries" or "1 Entry". Until the count arrives (or if it can't be
-// loaded), a dash stands in for it.
+// Each card's count, as in "3 Entries" or "1 Entry". Until the count arrives, a grey bar stands
+// in for it. If it can't be loaded, the card has only its label: the list it links to explains
+// the problem. A count that has loaded stays, even if a later refresh fails.
 const cards = computed(() =>
   KINDS.map((kind, index) => {
-    const count = lists[index]?.data.value?.length
+    const list = lists[index]
+    const count = list?.data.value?.length
     return {
       ...kind,
-      count: count === undefined ? '–' : count.toLocaleString('en-GB'),
+      count: count?.toLocaleString('en-GB'),
+      // Counts past failures, so the bar doesn't come back while a failed list is tried again
+      failed: count === undefined && (list?.errorUpdateCount.value ?? 0) > 0,
       name: count === 1 ? kind.one : kind.label,
     }
   }),
@@ -68,15 +72,23 @@ const cards = computed(() =>
   </p>
   <ul aria-label="What's here" class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
     <li v-for="card in cards" :key="card.to" class="flex">
+      <!-- min-w-0 keeps a card to its column, so it's the same size with a bar or a count; the
+           tighter sides leave room for both on phones -->
       <RouterLink
         :to="card.to"
-        class="flex flex-1 items-start gap-3 rounded-lg border border-line bg-panel p-4 font-medium hover:border-gold hover:bg-gold/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link sm:text-lg"
+        class="flex min-w-0 flex-1 items-start gap-2 rounded-lg border border-line bg-panel px-3 py-4 font-medium hover:border-gold hover:bg-gold/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-link sm:gap-3 sm:px-4 sm:text-lg"
       >
         <component :is="card.icon" aria-hidden="true" class="size-6 shrink-0 text-primary" />
         <!-- The space is inside the {{ }}, so Vue keeps it however the lines are wrapped -->
         <span class="whitespace-nowrap">
-          <span class="tabular-nums">{{ card.count }}</span
-          >{{ ` ${card.name}` }}
+          <span v-if="card.count !== undefined" class="tabular-nums">{{ card.count }}</span>
+          <!-- Two digits wide and as tall as one, so it can't be taken for a dash -->
+          <span
+            v-else-if="!card.failed"
+            aria-hidden="true"
+            class="inline-block h-[0.7em] w-[2ch] rounded-sm bg-line tabular-nums motion-safe:animate-pulse"
+          ></span
+          >{{ card.failed ? card.name : ` ${card.name}` }}
         </span>
       </RouterLink>
     </li>
