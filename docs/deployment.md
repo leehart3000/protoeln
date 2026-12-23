@@ -74,6 +74,23 @@ own bucket, reached with an access key that can only read and write that bucket:
 Other S3-compatible stores (Amazon S3, MinIO) work with the same settings, plus
 `PROTOELN_FILES_REGION` for Amazon S3.
 
+On Cloudflare, the Durable Object checks who may see a file, and the Worker in front of it sends
+the bytes, straight from the store's own stream. The Workers runtime takes everything the API
+writes to a response at once, however slowly the visitor reads, so a file sent through the API
+would pile up in the Durable Object's memory. The API answers the Worker with the file's headers,
+no body, and its key in an internal header, which the Worker removes. (It does so only when the
+Worker's request says it can send files, so during a deploy, when the two can be on different
+versions for some minutes, an older Worker is sent the file itself.) Under Node.js, the API
+streams the file from the store itself, as fast as it's read.
+
+## Rate limit
+
+protoeln.org has one Cloudflare rate-limiting rule, set by hand in the dashboard under Security
+rules, not by a deploy: requests whose path starts with `/api/`, more than 100 in 10 seconds
+from one IP address, are blocked for 10 seconds. It covers staging too, and Cloudflare's Free
+plan allows one such rule. An entry's page makes 5 requests and one more for each image, which
+is why the limit isn't lower. Whoever runs their own ProtoELN needs to set up their own.
+
 ## Who can reach staging
 
 Staging can be written to, so it's behind [Cloudflare Access](https://developers.cloudflare.com/cloudflare-one/policies/access/):

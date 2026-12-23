@@ -4,8 +4,10 @@ import mongoose from 'mongoose'
 
 import { createApp } from './app.ts'
 import { readConfig } from './config.ts'
+import { s3Store } from './files/s3.ts'
+import type { FileStore } from './files/store.ts'
 import { sessionAuthenticate } from './http/session-auth.ts'
-import { withSecurityHeaders } from './security-headers.ts'
+import { answerApi } from './http/worker-files.ts'
 
 // Runs ProtoELN on Cloudflare Workers (see docs/deployment.md): the website's files are served
 // by Cloudflare, and requests to /api go to the API, which is the same Express app as under
@@ -14,7 +16,8 @@ import { withSecurityHeaders } from './security-headers.ts'
 // The API runs in one Durable Object, which keeps its MongoDB connection open between
 // requests. A plain Worker can't reuse a connection from one request in the next, so it would
 // have to connect to Atlas afresh for every request. The Durable Object is placed in western
-// Europe, near the Atlas cluster (AWS Ireland).
+// Europe, near the Atlas cluster (AWS Ireland). Files are the exception: the API checks who may
+// see one, and the Worker sends its bytes (see http/worker-files.ts).
 
 interface Env {
   API: DurableObjectNamespace
@@ -45,7 +48,11 @@ export class Api extends DurableObject<Env> {
     }
     // The app is started once per Worker instance, however many times this object is made
     if (!listening) {
-      createApp({ authenticate: sessionAuthenticate(config.siteAdmins), config }).listen(PORT)
+      createApp({
+        authenticate: sessionAuthenticate(config.siteAdmins),
+        config,
+        workerSendsFiles: true,
+      }).listen(PORT)
       listening = true
     }
     // Requests wait until the database is connected
@@ -69,11 +76,26 @@ function isApiPath(pathname: string) {
   return pathname === '/api' || pathname.startsWith('/api/')
 }
 
+// Made when first needed, and kept for later requests
+let files: FileStore | null | undefined
+
+function fileStore(env: Env) {
+  if (files === undefined) {
+    const settings = readConfig(settingsFrom(env)).files
+    files = settings ? s3Store(settings) : null
+  }
+  return files
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     if (isApiPath(new URL(request.url).pathname)) {
       const api = env.API.get(env.API.idFromName('api'), { locationHint: 'weur' })
-      return withSecurityHeaders(await api.fetch(request))
+      return answerApi(
+        request,
+        (asked) => api.fetch(asked),
+        () => fileStore(env),
+      )
     }
     return env.ASSETS.fetch(request)
   },

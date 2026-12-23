@@ -4,6 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
 
 import { createApp } from '../../src/app.ts'
 import type { Config } from '../../src/config.ts'
+import { SignInAttemptModel } from '../../src/data/models/session.ts'
 import { UserModel } from '../../src/data/models/user.ts'
 import { sessionAuthenticate } from '../../src/http/session-auth.ts'
 import { clearDatabase, startDatabase, stopDatabase } from '../database.ts'
@@ -77,6 +78,7 @@ async function signIn(options: {
   token?: Partial<FakeToken>
   returnTo?: string
   callback?: (state: string) => string
+  beforeCallback?: () => Promise<void>
 }) {
   let nonce = ''
   const app = createApp({
@@ -93,6 +95,7 @@ async function signIn(options: {
   nonce = authorize.searchParams.get('nonce') ?? ''
   const state = authorize.searchParams.get('state') ?? ''
   const signInCookie = cookiesFrom(login).protoeln_sign_in ?? ''
+  await options.beforeCallback?.()
   const callback = await request(app)
     .get(options.callback?.(state) ?? `/api/v1/auth/orcid/callback?state=${state}&code=one-time`)
     .set('Cookie', `protoeln_sign_in=${signInCookie}`)
@@ -148,6 +151,24 @@ describe('signing in with ORCID', () => {
     const { callback } = await signIn({ returnTo: '//evil.example/steal' })
 
     expect(callback.headers.location).toBe('/')
+  })
+
+  it.each([
+    ['keeps a page address of 500 characters', 500, `/${'a'.repeat(499)}`],
+    ['goes to the home page instead of a longer one', 501, '/'],
+  ])('%s', async (_description, length, kept) => {
+    const returnTo = `/${'a'.repeat(length - 1)}`
+    let stored: string | undefined
+    const { callback } = await signIn({
+      returnTo,
+      // Read before the sign-in is finished, which removes the record
+      beforeCallback: async () => {
+        stored = (await SignInAttemptModel.findOne().orFail().lean()).returnTo
+      },
+    })
+
+    expect(stored).toBe(kept)
+    expect(callback.headers.location).toBe(kept)
   })
 
   it('signs no one in when the person cancels at ORCID', async () => {

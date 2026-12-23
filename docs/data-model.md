@@ -327,8 +327,9 @@ an S3-compatible object store (Cloudflare R2, Amazon S3, Google Cloud Storage, o
 chosen by configuration); the database holds the name, type, size, storage key and SHA-256
 checksum.
 
-Checksums are checked against the object store's own metadata without downloading the file, and
-in full whenever a file is downloaded.
+A file's SHA-256 is worked out from its bytes when it is added, and is its name in the store and
+its id in entry content. Nothing compares the stored bytes with it after that: not when the file
+is downloaded, nor in the history check.
 
 ## Links
 
