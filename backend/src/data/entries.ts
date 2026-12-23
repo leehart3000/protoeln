@@ -14,6 +14,7 @@ import {
 
 import { isLocked } from '../access.ts'
 import { ConflictError, ForbiddenError, InvalidError, NotFoundError } from '../errors.ts'
+import { historyProblems } from '../integrity/history-check.ts'
 import { diffJson } from '../integrity/json-patch.ts'
 import { versionHash } from '../integrity/version-hash.ts'
 import { nextEntryCode } from './models/counter.ts'
@@ -287,34 +288,28 @@ export async function createVersion(input: { entryId: Id; userId: Id; note?: str
   })
 }
 
-// Recalculates every version's hash and checks each is chained to the one before. Returns the
-// problems found (none if the history is intact).
+// Checks an entry's stored versions (see integrity/history-check.ts). Returns the problems found
+// (none if it found none).
 export async function verifyVersions(entryId: Id): Promise<string[]> {
-  const versions = await EntryVersionModel.find({ entryId }).sort({ number: 1 }).lean()
-  const problems: string[] = []
-  let previousHash: string | null = null
-  versions.forEach((version, index) => {
-    if (version.number !== index + 1) {
-      problems.push(`Version ${index + 1} is missing`)
-    }
-    if (version.previousHash !== previousHash) {
-      problems.push(`Version ${version.number} is not chained to the version before it`)
-    }
-    const expected = versionHash({
-      entryId: version.entryId.toHexString(),
-      number: version.number,
-      title: version.title,
-      contentFormat: version.contentFormat,
-      content: version.content,
-      note: version.note,
-      createdBy: version.createdBy.toHexString(),
-      createdAt: version.createdAt.toISOString(),
-      previousHash: version.previousHash ?? null,
-    })
-    if (version.hash !== expected) {
-      problems.push(`Version ${version.number} has been changed since it was created`)
-    }
-    previousHash = version.hash
+  // The entry and its versions are read from one snapshot, so that a version created meanwhile
+  // (which is saved along with the entry's latestVersion) is seen by both reads or by neither
+  const { entry, versions } = await mongoose.connection.transaction(
+    async (session) => {
+      const entry = await EntryModel.findById(entryId)
+        .select('latestVersion')
+        .session(session)
+        .lean()
+      const versions = await EntryVersionModel.find({ entryId }).session(session).lean()
+      return { entry, versions }
+    },
+    { readConcern: { level: 'snapshot' } },
+  )
+  if (entry === null) {
+    throw new NotFoundError('Entry not found')
+  }
+  return historyProblems({
+    entryId: String(entryId),
+    latestVersion: entry.latestVersion,
+    versions,
   })
-  return problems
 }

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
+import { EntryVersionModel } from '../../src/data/models/entry-version.ts'
 import { EntryModel } from '../../src/data/models/entry.ts'
 import { NotebookModel } from '../../src/data/models/notebook.ts'
 import { ProjectModel } from '../../src/data/models/project.ts'
@@ -274,6 +275,24 @@ describe('versions', () => {
     expect(first.body.markdown).toBe('')
     expect(first.body.contentPeople).toEqual({})
     expect(check.body).toEqual({ intact: true, problems: [] })
+  })
+
+  it('reports a damaged version as a problem, rather than failing', async () => {
+    await api()
+      .post(`/api/v1/entries/${entryCode}/versions`)
+      .set('X-Test-User', ids.author)
+      .send({})
+    await EntryVersionModel.collection.updateMany({}, { $unset: { createdAt: '' } })
+
+    const check = await api()
+      .get(`/api/v1/entries/${entryCode}/history-check`)
+      .set('X-Test-User', ids.viewer)
+
+    expect(check.status).toBe(200)
+    expect(check.body).toEqual({
+      intact: false,
+      problems: ["Version 1's fingerprint can't be checked: its date is missing or not valid"],
+    })
   })
 
   it('says a version that does not exist is not found', async () => {

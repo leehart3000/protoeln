@@ -224,9 +224,20 @@ overwriting their work.
 Writes that belong together (a draft and its change record; a version and the entry's version
 number) are made in a single database transaction, so either both are saved or neither is.
 
-Each version stores a hash (SHA-256) of its content together with the previous version's hash,
-so any later change to a stored version would be detectable. ProtoELN can recalculate the hashes
-to check an entry's history, reporting any version that has been changed, removed or unchained.
+Each version stores a hash (SHA-256) of its title, content and note, who made it and when, and
+the previous version's hash. ProtoELN's history check reads the entry and its versions together
+and reports:
+
+- versions that are missing (compared with the entry's `latestVersion`), numbered above it, or
+  stored twice;
+- versions that don't match their hashes, or aren't chained to the one before;
+- plain-text and Markdown copies, and lists of files and linked entries, that don't match the
+  content;
+- damaged versions that can't be checked.
+
+The hashes are kept in the same database as the versions, so the check can't find a change by
+someone who recalculates them, or who deletes the newest versions and also lowers
+`latestVersion`. An imported entry's source and licence aren't covered by any hash.
 
 ## Signatures
 

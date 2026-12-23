@@ -43,7 +43,7 @@ const howItsUsed = computed(() => {
     </p>
     <p>
       Every save of an entry is recorded, with who made it and when. When an entry is ready, it can
-      be made into a numbered version, which never changes.
+      be made into a numbered version, which can't be edited or deleted in ProtoELN.
     </p>
     <p v-if="howItsUsed">{{ howItsUsed }}</p>
     <p>

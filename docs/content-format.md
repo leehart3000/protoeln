@@ -23,7 +23,7 @@ can be introduced alongside this one.
 | `codeBlock` | Plain text, without formatting |
 | `table` | Rows (`tableRow`) of cells (`tableCell` or `tableHeader`), each holding blocks. A merged cell has `attrs.colspan` (the columns it spans) and/or `attrs.rowspan` (the rows), each from 2 to 100; the cells it covers aren't in the rows at all, as in HTML. Cells have no other attributes |
 | `dataBlock` | Shows a data item: `attrs.dataItemId` |
-| `fileBlock` | Shows an image or links to a file: `attrs.fileId`, the file's SHA-256 in hex (so a version's hash covers the file too), optional `attrs.caption` (shown with it) and `attrs.alt` (describing an image for people who can't see it) |
+| `fileBlock` | Shows an image or links to a file: `attrs.fileId`, the file's SHA-256 in hex (so a version's hash covers which file is shown; the history check doesn't reread the file itself), optional `attrs.caption` (shown with it) and `attrs.alt` (describing an image for people who can't see it) |
 | `protocolStep` | A step that can be ticked off: `attrs.done`; once ticked, `attrs.doneBy` (the ORCID iD of who ticked it) and `attrs.doneAt` (when, in UTC, ISO 8601), both set by the server; inline content |
 | `materials` | Reagents and consumables: `attrs.items`, each with a `name` and optional `supplier`, `catalogueNumber`, `lotNumber` and `amount` |
 | `recordLink` | A link to a record: `attrs.system`, `kind`, `url`, `label`, optional `externalId`. A link to another entry has system `protoeln`, kind `entry`, a `url` such as `/entries/ELN-2026-0003`, and the entry's code as `externalId`; a link elsewhere (e.g. a ProtoLIMS sample) has the site's host name as `system`, such as `protolims.org`. The `url` must start `https://`, `http://` or `/` |
@@ -62,3 +62,7 @@ editor:
   `<mark>`.
 
 Data and file blocks appear in both as references (`[Data: …]`, `[File: …]`).
+
+The history check makes both copies again from a version's content and compares them with the
+stored ones. So the converters must keep giving the same copies for the same content, or
+versions already made would be reported.

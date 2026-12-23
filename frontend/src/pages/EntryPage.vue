@@ -43,9 +43,9 @@ import {
 } from '../styles'
 import { useMe } from '../useMe'
 
-// One entry: its details, its current draft, and its versions, with a check that none of the
-// versions has been changed since it was made. Its author can edit the draft (in the editor),
-// tick off protocol steps (each tick is saved straight away), and create versions.
+// One entry: its details, its current draft, and its versions, with the result of the history
+// check (whether any version is missing or doesn't match). Its author can edit the draft (in the
+// editor), tick off protocol steps (each tick is saved straight away), and create versions.
 
 const props = defineProps<{ code: string }>()
 const code = toRef(props, 'code')
@@ -83,6 +83,14 @@ const readOnly = computed(() => me.data.value?.readOnly === true)
 const historyCheck = useQuery({
   queryKey: ['entry', code, 'history-check'],
   queryFn: () => fetchHistoryCheck(code.value),
+})
+// What the check came to, never left unsaid. Problems found earlier stay shown if checking again
+// fails; no answer (including "not found") is a failure, never a sign that all is well.
+const historyState = computed(() => {
+  const result = historyCheck.data.value
+  if (result && !result.intact) return 'problems'
+  if (historyCheck.isError.value || result === null) return 'failed'
+  return result === undefined ? 'checking' : 'no-problems'
 })
 
 // Ticking a step saves it at once. If the draft has changed since this page loaded, the tick is
@@ -245,41 +253,49 @@ const crumbs = computed(() =>
         <h2 id="versions-heading" :class="sectionHeading">Versions</h2>
         <p class="mt-1 max-w-2xl text-sm text-muted">
           A version is a fixed, numbered copy of the entry. Each has a fingerprint (a SHA-256 hash,
-          shortened here) that includes the fingerprint of the version before, so any later change
-          would show.
+          shortened here), worked out from its title, content and note, who made it and when, and
+          the fingerprint of the version before. The history check finds versions that are missing
+          or don't match their fingerprints. It can't show every change by someone who can edit the
+          database, as they could also change what it checks against.
         </p>
         <div class="mt-3">
+          <div v-if="historyState === 'problems'" role="alert" :class="errorBox" class="mb-3">
+            <p class="flex items-center gap-2">
+              <HistoryProblemIcon aria-hidden="true" class="size-5 shrink-0" />
+              The history check found problems:
+            </p>
+            <ul class="mt-1 list-disc pl-10 font-normal wrap-break-word">
+              <li v-for="problem in historyCheck.data.value?.problems" :key="problem">
+                {{ problem }}
+              </li>
+            </ul>
+          </div>
+          <p v-else-if="historyState === 'failed'" role="alert" :class="errorBox" class="mb-3">
+            The history couldn't be checked. Please try again in a moment.
+          </p>
+          <p v-else-if="historyState === 'checking'" class="mb-3 text-muted">
+            Checking the history…
+          </p>
+          <p
+            v-else-if="versions.data.value?.length"
+            class="mb-3 flex items-center gap-2 font-medium"
+          >
+            <HistoryIntactIcon aria-hidden="true" class="size-5 shrink-0 text-primary" />
+            The history check found no problems.
+          </p>
           <QueryStatus
             :pending="versions.isPending.value"
             :failed="versions.isError.value"
             what="versions"
           >
             <template v-if="versions.data.value">
-              <p v-if="versions.data.value.length === 0" class="text-muted">No versions yet.</p>
-              <template v-else>
-                <p
-                  v-if="historyCheck.data.value?.intact"
-                  class="mb-3 flex items-center gap-2 font-medium"
-                >
-                  <HistoryIntactIcon aria-hidden="true" class="size-5 shrink-0 text-primary" />
-                  The history checks out: every version still matches its fingerprint.
-                </p>
-                <div
-                  v-else-if="historyCheck.data.value"
-                  role="alert"
-                  :class="errorBox"
-                  class="mb-3"
-                >
-                  <p class="flex items-center gap-2">
-                    <HistoryProblemIcon aria-hidden="true" class="size-5 shrink-0" />
-                    The history doesn't check out:
-                  </p>
-                  <ul class="mt-1 list-disc pl-10 font-normal">
-                    <li v-for="problem in historyCheck.data.value.problems" :key="problem">
-                      {{ problem }}
-                    </li>
-                  </ul>
-                </div>
+              <p
+                v-if="versions.data.value.length === 0 && historyState === 'no-problems'"
+                class="text-muted"
+              >
+                No versions yet.
+              </p>
+              <template v-else-if="versions.data.value.length > 0">
                 <div :class="tableWrapper">
                   <table :class="table">
                     <thead :class="tableHead">
@@ -313,12 +329,17 @@ const crumbs = computed(() =>
                           {{ version.createdBy.name }}
                         </td>
                         <td :class="tableCell" class="whitespace-nowrap">
-                          {{ formatDateTime(version.createdAt) }}
+                          <!-- A damaged version may lack its date or fingerprint -->
+                          {{
+                            version.createdAt ? formatDateTime(version.createdAt) : 'Not recorded'
+                          }}
                         </td>
                         <!-- The first 7 characters, like git's short commit ids: enough to
                              tell versions apart. The whole hash shows on hover. -->
                         <td :class="tableCell" class="font-mono">
-                          <span :title="version.hash">{{ version.hash.slice(0, 7) }}</span>
+                          <span :title="version.hash">{{
+                            version.hash?.slice(0, 7) ?? 'Not recorded'
+                          }}</span>
                         </td>
                         <RowDetails />
                       </tr>
