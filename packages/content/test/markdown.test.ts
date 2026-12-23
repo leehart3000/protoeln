@@ -3,7 +3,31 @@ import { describe, expect, it } from 'vitest'
 import { toMarkdown } from '../src/index.ts'
 import { example } from './example.ts'
 
+// Each version keeps the copy made from its content, and the history check makes it again to
+// compare. So the same content must give the same copy for ever: changing an expected copy here
+// would make versions already made fail the check.
 describe('toMarkdown', () => {
+  it('writes text with several marks with the first mark innermost', () => {
+    expect(
+      toMarkdown({
+        type: 'doc',
+        content: [
+          {
+            type: 'paragraph',
+            content: [
+              { type: 'text', text: 'a*', marks: [{ type: 'bold' }, { type: 'italic' }] },
+              {
+                type: 'text',
+                text: 'b*',
+                marks: [{ type: 'code' }, { type: 'link', attrs: { href: '/about' } }],
+              },
+            ],
+          },
+        ],
+      }),
+    ).toBe('_**a\\***_[`b*`](/about)')
+  })
+
   it('writes every kind of block and mark as Markdown', () => {
     expect(toMarkdown(example)).toBe(
       [

@@ -180,7 +180,7 @@ export function writeRoutes() {
     res.json(versionView(version, people, named, await fileInfoFor(version.files ?? [])))
   })
 
-  // Recalculates the hashes of every version, reporting any that have been tampered with
+  // Reports versions that are missing or don't match their fingerprints or copies
   router.get('/entries/:code/history-check', async (req, res) => {
     const { entry, project } = await projectOfEntry(req.params.code)
     checkCanRead(res, project)

@@ -409,7 +409,7 @@ describe('entry page', () => {
     )
   })
 
-  it('shows a version, exactly as it was made', async () => {
+  it('shows a version, with its fingerprint and content', async () => {
     fakeApi({
       ...answers({ intact: true, problems: [] }),
       '/api/v1/entries/ELN-2026-0001/versions/1': {
@@ -428,6 +428,9 @@ describe('entry page', () => {
       await screen.findByRole('heading', { level: 1, name: 'Bradford assay for total protein' }),
     ).toBeInTheDocument()
     expect(screen.getByText(versions[0]!.hash)).toBeInTheDocument()
+    expect(
+      screen.getByText(/Versions can't be edited or deleted in ProtoELN\./),
+    ).toBeInTheDocument()
     expect(screen.getByText('None: this is the first version')).toBeInTheDocument()
     expect(screen.getByText('Read absorbance at 595 nm.')).toBeInTheDocument()
     // Back to the entry, in the breadcrumbs and in the sentence under the title
@@ -475,7 +478,7 @@ describe('entry page', () => {
     expect(screen.getByText('Made by').nextElementSibling).toHaveTextContent('Josiah Carberry')
   })
 
-  it('shows the entry’s content and versions, and that the history checks out', async () => {
+  it('shows the entry’s content and versions, and that no problems were found', async () => {
     fakeApi(answers({ intact: true, problems: [] }))
     await renderAt('/entries/ELN-2026-0001')
 
@@ -492,23 +495,94 @@ describe('entry page', () => {
       'href',
       '/entries/ELN-2026-0001/versions/1',
     )
+    expect(await screen.findByText('The history check found no problems.')).toBeInTheDocument()
     expect(
-      await screen.findByText(/The history checks out: every version still matches/),
+      screen.getByText(
+        /It can't show every change by someone who can edit the database, as they could also change what it checks against\.$/,
+      ),
     ).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(screen.queryByText('Checking the history…')).not.toBeInTheDocument()
   })
 
-  it('warns when a version has been changed since it was made', async () => {
-    fakeApi(
-      answers({
-        intact: false,
-        problems: ['Version 1 has been changed since it was created'],
-      }),
+  const CHECK = '/api/v1/entries/ELN-2026-0001/history-check'
+  const VERSIONS = '/api/v1/entries/ELN-2026-0001/versions'
+  const problem = "Version 1 doesn't match its fingerprint"
+  const found = { intact: false, problems: [problem] }
+  const failedMessage = "The history couldn't be checked. Please try again in a moment."
+
+  it('lists the problems found, above the versions', async () => {
+    fakeApi(answers(found))
+    await renderAt('/entries/ELN-2026-0001')
+
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('The history check found problems:')
+    expect(within(alert).getByRole('listitem')).toHaveTextContent(problem)
+    const link = await screen.findByRole('link', { name: 'Version 1' })
+    expect(alert.compareDocumentPosition(link)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(screen.queryByText('The history check found no problems.')).not.toBeInTheDocument()
+  })
+
+  it('says there are no versions yet when there are none and no problems', async () => {
+    fakeApi({ ...answers({ intact: true, problems: [] }), [VERSIONS]: [] })
+    await renderAt('/entries/ELN-2026-0001')
+
+    expect(await screen.findByText('No versions yet.')).toBeInTheDocument()
+    expect(screen.queryByText('The history check found no problems.')).not.toBeInTheDocument()
+  })
+
+  it('lists the problems, instead of "No versions yet", when no versions are listed', async () => {
+    fakeApi({
+      ...answers({ intact: false, problems: ['Versions 1 and 2 are missing'] }),
+      [VERSIONS]: [],
+    })
+    await renderAt('/entries/ELN-2026-0001')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Versions 1 and 2 are missing')
+    expect(screen.queryByText('No versions yet.')).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['fails', new Response(null, { status: 500 })],
+    ['is not found', new Response(null, { status: 404 })],
+  ])('says the history could not be checked when the check %s', async (_, response) => {
+    fakeApi({ ...answers(response), [VERSIONS]: [] })
+    await renderAt('/entries/ELN-2026-0001')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(failedMessage)
+    expect(screen.queryByText('No versions yet.')).not.toBeInTheDocument()
+  })
+
+  it('says it is checking the history until the answer comes', async () => {
+    const fetchMock = fakeApi(answers(null))
+    const answer = fetchMock.getMockImplementation()!
+    fetchMock.mockImplementation((url, init) =>
+      url === CHECK ? new Promise<Response>(() => {}) : answer(url, init),
     )
     await renderAt('/entries/ELN-2026-0001')
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Version 1 has been changed since it was created',
-    )
+    expect(await screen.findByRole('link', { name: 'Version 1' })).toBeInTheDocument()
+    expect(screen.getByText('Checking the history…')).toBeInTheDocument()
+    expect(screen.queryByText('The history check found no problems.')).not.toBeInTheDocument()
+  })
+
+  it('shows the check’s result even if the versions can’t be listed', async () => {
+    fakeApi({ ...answers(found), [VERSIONS]: new Response(null, { status: 500 }) })
+    await renderAt('/entries/ELN-2026-0001')
+
+    expect(await screen.findByText(/Couldn't load the versions/)).toBeInTheDocument()
+    expect(await screen.findByText(problem)).toBeInTheDocument()
+  })
+
+  it('lists a damaged version that has no date or fingerprint', async () => {
+    fakeApi({
+      ...answers(found),
+      [VERSIONS]: [{ ...versions[0], createdAt: undefined, hash: undefined }],
+    })
+    await renderAt('/entries/ELN-2026-0001')
+
+    const link = await screen.findByRole('link', { name: 'Version 1' })
+    expect(within(link.closest('tr')!).getAllByText('Not recorded')).toHaveLength(2)
   })
 
   it('says an entry is not found', async () => {

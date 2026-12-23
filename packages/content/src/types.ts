@@ -93,8 +93,9 @@ export interface DataBlockNode {
 }
 
 // Shows an image, or links to another kind of file. `fileId` is the file's SHA-256 (in hex),
-// so a version's hash also covers the files it shows. `alt` describes an image for people who
-// can't see it; `caption` is shown with it.
+// so a version's hash also covers which files it shows (the history check doesn't reread the
+// files themselves). `alt` describes an image for people who can't see it; `caption` is shown
+// with it.
 export interface FileBlockNode {
   type: 'fileBlock'
   attrs: { fileId: string; caption?: string; alt?: string }

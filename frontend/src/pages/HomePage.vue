@@ -64,7 +64,7 @@ const cards = computed(() =>
   </h1>
   <p class="mt-3 max-w-2xl text-lg text-muted">
     A prototype electronic lab notebook: write up experiments and protocols, keep the data with
-    them, and keep every version, so the record can always be checked.
+    them, and keep numbered versions as they change.
   </p>
   <ul aria-label="What's here" class="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
     <li v-for="card in cards" :key="card.to" class="flex">

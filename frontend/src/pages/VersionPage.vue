@@ -11,9 +11,9 @@ import { formatDateTime } from '../format'
 import { VersionIcon } from '../icons'
 import { textLink } from '../styles'
 
-// One version of an entry, exactly as it was made: who made it and when, its note, its
-// fingerprint (and the one before it, which it includes), and its content. A version never
-// changes, so there's nothing to edit here; the entry's draft may have moved on since.
+// One version of an entry: who made it and when, its note, its fingerprint (and the one before
+// it, which it includes), and its content. ProtoELN can't edit or delete a version, so there's
+// nothing to edit here; the entry's draft may have moved on since.
 
 const props = defineProps<{ code: string; number: string }>()
 const code = toRef(props, 'code')
@@ -59,7 +59,7 @@ const crumbs = computed(() => {
         <RouterLink :to="`/entries/${code}`" :class="textLink" class="font-mono">{{
           code
         }}</RouterLink
-        >, exactly as it was made. A version can't be changed.
+        >. Versions can't be edited or deleted in ProtoELN.
       </p>
       <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
         <template v-if="version.data.value.note">

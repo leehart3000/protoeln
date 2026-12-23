@@ -3,7 +3,31 @@ import { describe, expect, it } from 'vitest'
 import { toPlainText } from '../src/index.ts'
 import { example } from './example.ts'
 
+// Each version keeps the copy made from its content, and the history check makes it again to
+// compare. So the same content must give the same copy for ever: changing an expected copy here
+// would make versions already made fail the check.
 describe('toPlainText', () => {
+  it('pads a table row that is shorter than the others, so the columns line up', () => {
+    const cell = (text: string) => ({
+      type: 'tableCell' as const,
+      content: [{ type: 'paragraph' as const, content: [{ type: 'text' as const, text }] }],
+    })
+    expect(
+      toPlainText({
+        type: 'doc',
+        content: [
+          {
+            type: 'table',
+            content: [
+              { type: 'tableRow', content: [cell('a'), cell('b')] },
+              { type: 'tableRow', content: [cell('c')] },
+            ],
+          },
+        ],
+      }),
+    ).toBe('a\tb\nc\t')
+  })
+
   it('keeps every word of text, without formatting, with blocks separated by blank lines', () => {
     expect(toPlainText(example)).toBe(
       [
