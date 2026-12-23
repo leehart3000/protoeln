@@ -52,6 +52,9 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // Keep every file separate: Vite would otherwise put small ones inside the stylesheet as data:
+  // addresses, and the site's security policy refuses fonts loaded that way
+  build: { assetsInlineLimit: 0 },
   // ProtoLIMS uses Vite's usual ports (5173 and 4173), so ProtoELN uses the next ones up, and
   // both can run at once. Requests to /api go to the API (backend), so the website and the API
   // share one address, as they will when deployed. The API is told the address the browser
