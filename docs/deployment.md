@@ -24,7 +24,24 @@ a quiet spell.
 | Site | Address | Database | ORCID |
 | --- | --- | --- | --- |
 | Staging | https://staging.protoeln.org | `protoeln-staging` | Sandbox |
-| Production (later) | https://protoeln.org | `protoeln` | Production |
+| Production | https://protoeln.org | `protoeln` | Production |
+
+## Running your own
+
+ProtoELN is meant for labs to run themselves, and protoeln.org is a demonstration of it. This page
+describes the demonstration's two sites. For your own, change what is particular to them:
+
+- in `backend/wrangler.jsonc`: the Workers' names, `PROTOELN_PUBLIC_URL`, the database names, and the
+  file store's endpoint and buckets. Decide the two access settings too: the demonstration's
+  production site is read-only, and shows public projects to everyone (see "Settings" below);
+- in `frontend/src/site.ts`: who runs the site, how to contact them, and where its source code is
+  (the licence asks for yours to be offered, if you change it). The About and Privacy pages show
+  these, so check that the privacy notice is true of your site;
+- the accounts, addresses, secrets and tokens described below, which are all your own;
+- in `.gitlab-ci.yml`: the sites' addresses, if you deploy with GitLab CI.
+
+The demonstration has no backups, as its data can be imported again. A lab's records can't be, so
+arrange backups of the database and the files before relying on it.
 
 ## Trying it locally first
 
@@ -130,7 +147,7 @@ runs every check, builds the website, and deploys the Worker to `staging.protoel
 The first time, connect the address afterwards: in the Cloudflare dashboard, open the Worker's
 settings and add `staging.protoeln.org` as a custom domain. Later deploys leave it as it is. The
 website is built with `VITE_APP_ENVIRONMENT=Staging`, so a gold "Staging" badge beside the logo
-shows it isn't the real site ("Local" on your own computer; production will have none).
+shows it isn't the real site ("Local" on your own computer; production has none).
 
 The new website is served straight away, but the API has been seen to take a few minutes to
 move to the new code (it runs in a Durable Object, which Cloudflare restarts on its own
@@ -208,3 +225,22 @@ git push origin v0.1.0
 
 GitLab CI runs every check, then deploys it to protoeln.org (the `deploy-production` job). The
 footer then shows "Version 0.1.0".
+
+### Rolling back
+
+GitLab keeps a list of each site's deployments, and can deploy any earlier one again:
+
+1. Go to Operate, then Environments, and choose `production` (or `staging`).
+2. Find the deployment to go back to, and check its commit.
+3. Choose Rollback environment beside it. GitLab runs that deployment's own job again, which takes a
+   minute or two.
+4. Check the commit in the page footer, and at `/api/v1/health` (nothing older than version 0.1.10
+   reports one there). The API can take some minutes to change.
+
+To go forward again, do the same with the newer deployment. A rollback changes only the code and the
+settings in `wrangler.jsonc`: the database, the files, the secrets and the site's address stay as they
+are. So if a release has changed how data is stored, check that the older code can still read it.
+
+Versions 0.1.9 and earlier list the site's address in `wrangler.jsonc`, which CI's token can't set. Going
+back to one of them works, but its job ends with an error about a zone that "does not exist on your
+account", after the older code is already live.

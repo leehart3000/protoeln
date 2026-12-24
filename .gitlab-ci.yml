@@ -17,8 +17,9 @@ stages:
   - deploy
 
 default:
-  # Keep the major version in step with .node-version
-  image: node:24-slim
+  # Keep the major version in step with .node-version. The digest fixes exactly which build of the
+  # image is used, so that it changes only by a commit here
+  image: node:24-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
   # A newer pipeline on the same branch cancels this one
   interruptible: true
 
