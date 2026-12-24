@@ -1,0 +1,28 @@
+# Dependabot runs on the GitHub mirror (github.com/leehart3000/protoeln), which is read-only: its
+# pull requests can't be merged there. Their branches are copied to GitLab, checked and merged as
+# usual, and the mirror then follows.
+version: 2
+updates:
+  # The whole pnpm workspace: the website, the API and the content package
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '05:00'
+      timezone: Europe/London
+    # Wait a week after a release before suggesting it, so that a bad or compromised one is usually
+    # caught first. Security updates don't wait.
+    cooldown:
+      default-days: 7
+    # One pull request a week for the small updates
+    groups:
+      weekly-updates:
+        update-types: [minor, patch]
+    # Bigger ones are done by hand, each as a task of its own. TypeScript's minor versions can break
+    # things too.
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-minor']
