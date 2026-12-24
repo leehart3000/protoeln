@@ -9,6 +9,7 @@ describe('readConfig', () => {
       publicUrl: 'http://127.0.0.1:5174',
       mongodbUri: undefined,
       mongodbDatabase: 'protoeln',
+      databaseIdleSeconds: null,
       orcid: null,
       sessionDays: 14,
       siteAdmins: [],
@@ -51,6 +52,13 @@ describe('readConfig', () => {
     expect(() => readConfig({ PROTOELN_SESSION_DAYS: '0' })).toThrow(/SESSION_DAYS/)
     expect(() => readConfig({ PROTOELN_READ_ONLY: 'yes' })).toThrow(/READ_ONLY/)
     expect(() => readConfig({ PROTOELN_PUBLIC_READ: 'yes' })).toThrow(/PUBLIC_READ/)
+  })
+
+  it('reads how long the database connection may be idle, a whole number above 0', () => {
+    expect(readConfig({ PROTOELN_DATABASE_IDLE_SECONDS: '60' }).databaseIdleSeconds).toBe(60)
+    for (const value of ['0', '-1', '1.5', 'abc', '']) {
+      expect(() => readConfig({ PROTOELN_DATABASE_IDLE_SECONDS: value })).toThrow(/IDLE_SECONDS/)
+    }
   })
 
   it('reads the file store settings, all or none', () => {

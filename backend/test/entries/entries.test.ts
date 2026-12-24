@@ -1,5 +1,5 @@
 import mongoose from 'mongoose'
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from 'vitest'
 
 import { createEntry, createVersion, saveDraft, verifyVersions } from '../../src/data/entries.ts'
 import { EntryChangeModel } from '../../src/data/models/entry-change.ts'
@@ -425,6 +425,88 @@ describe('verifyVersions', () => {
       spy.mockRestore()
     }
     expect(await EntryVersionModel.countDocuments()).toBe(2)
+  })
+
+  describe('with a database that is too slow', () => {
+    const LIMIT = 300
+    // Far less than the two minutes the driver would otherwise try for
+    const SOON = 1500
+    const message = 'The history check took too long. Please try again in a moment.'
+
+    async function expectTimeout(entryId: mongoose.Types.ObjectId) {
+      const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const started = Date.now()
+      try {
+        await expect(verifyVersions(entryId, LIMIT)).rejects.toMatchObject({
+          status: 503,
+          message,
+        })
+        expect(Date.now() - started).toBeLessThan(SOON)
+        expect(logged).toHaveBeenCalledWith(
+          'The history check took too long:',
+          expect.any(mongoose.mongo.MongoOperationTimeoutError),
+        )
+      } finally {
+        logged.mockRestore()
+      }
+    }
+
+    it('gives up when the transaction keeps being retried', async () => {
+      const entry = await entryWithVersions(1)
+      const exec = mongoose.Query.prototype.exec
+      const spy = vi.spyOn(mongoose.Query.prototype, 'exec').mockImplementation(async function (
+        this: mongoose.Query<unknown, unknown>,
+      ) {
+        await exec.call(this)
+        const error = new mongoose.mongo.MongoError('Try the transaction again')
+        error.addErrorLabel('TransientTransactionError')
+        throw error
+      })
+
+      try {
+        await expectTimeout(entry._id)
+      } finally {
+        spy.mockRestore()
+      }
+    })
+
+    it('gives up when a read starts after the limit', async () => {
+      const entry = await entryWithVersions(1)
+      const exec = mongoose.Query.prototype.exec
+      const spy = vi.spyOn(mongoose.Query.prototype, 'exec').mockImplementation(async function (
+        this: mongoose.Query<unknown, unknown>,
+      ) {
+        await new Promise((resolve) => setTimeout(resolve, LIMIT * 2))
+        return exec.call(this)
+      })
+
+      try {
+        await expectTimeout(entry._id)
+      } finally {
+        spy.mockRestore()
+      }
+    })
+
+    it('counts the wait for a free connection', async () => {
+      const entry = await entryWithVersions(1)
+      const { name } = mongoose.connection
+      await mongoose.disconnect()
+      await mongoose.connect(inject('mongoUri'), { dbName: name, maxPoolSize: 1 })
+      // A query that keeps the only connection busy for two seconds
+      const busy = mongoose.connection
+        .db!.collection('entries')
+        .find({ $where: 'sleep(2000) || true' })
+        .toArray()
+
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 100))
+        await expectTimeout(entry._id)
+      } finally {
+        await busy
+        await mongoose.disconnect()
+        await mongoose.connect(inject('mongoUri'), { dbName: name })
+      }
+    })
   })
 
   // The known limit: the fingerprints are kept in the same database as the versions, so whoever

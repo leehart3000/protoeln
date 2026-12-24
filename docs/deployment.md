@@ -12,6 +12,15 @@ the next, so it would have to connect to Atlas afresh (about 300 ms) for every r
 Durable Object is placed in western Europe, near the Atlas cluster in AWS Ireland. Mongoose 9
 and later run on Workers with Node.js compatibility turned on.
 
+Cloudflare charges a Durable Object for the time it is in memory, and staging and production share
+one free allowance of it (about 28 hours a day). When it runs out, Cloudflare refuses the API's
+requests until midnight UTC. An open database connection keeps the object awake, so staging's API
+closes its connection after 60 seconds without a request, and can then sleep
+(`PROTOELN_DATABASE_IDLE_SECONDS` in `wrangler.jsonc`). The first request afterwards is slower, as
+it has to connect again. Production keeps its connection: awake all day, it uses about 85% of the
+allowance, so it can't run out on its own, and its visitors don't wait for a new connection after
+a quiet spell.
+
 | Site | Address | Database | ORCID |
 | --- | --- | --- | --- |
 | Staging | https://staging.protoeln.org | `protoeln-staging` | Sandbox |

@@ -37,6 +37,10 @@
     // docs/deployment.md); its access key is a secret
     "PROTOELN_FILES_ENDPOINT": "https://5cee0fb1868d6127bb4c6039b5a9b290.eu.r2.cloudflarestorage.com",
     "PROTOELN_FILES_BUCKET": "protoeln-files-staging",
+    // After this long without a request, the API closes its database connection so that it can
+    // sleep: staging and production share one allowance of time awake (see docs/deployment.md).
+    // Production leaves this out.
+    "PROTOELN_DATABASE_IDLE_SECONDS": "60",
   },
   "env": {
     // protoeln.org, the public demo. It uses the files, Durable Object class and other settings
@@ -57,6 +61,8 @@
         "PROTOELN_PUBLIC_READ": "true",
         "PROTOELN_FILES_ENDPOINT": "https://5cee0fb1868d6127bb4c6039b5a9b290.eu.r2.cloudflarestorage.com",
         "PROTOELN_FILES_BUCKET": "protoeln-files",
+        // No PROTOELN_DATABASE_IDLE_SECONDS: awake all day, production alone stays within the
+        // allowance, and its visitors needn't wait for a new connection after a quiet spell
       },
     },
   },
