@@ -13,6 +13,8 @@ export interface OrcidSettings {
 }
 
 export interface Config {
+  // The commit the API was deployed from, shortened as in the website's footer; null if unknown
+  commit: string | null
   // The port the API listens on
   port: number
   // The website's address, as people see it. Sign-in sends people back here, and cookies are
@@ -92,8 +94,13 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   if (idleSeconds !== undefined && !/^[1-9]\d*$/.test(idleSeconds)) {
     throw new Error('PROTOELN_DATABASE_IDLE_SECONDS must be a whole number above 0')
   }
+  const commit = env.PROTOELN_COMMIT
+  if (commit !== undefined && !/^[0-9a-f]{7,40}$/.test(commit)) {
+    throw new Error('PROTOELN_COMMIT must be a Git commit')
+  }
 
   return {
+    commit: commit === undefined ? null : commit.slice(0, 7),
     port: Number(env.PORT ?? 3000),
     publicUrl: (env.PROTOELN_PUBLIC_URL ?? 'http://127.0.0.1:5174').replace(/\/+$/, ''),
     mongodbUri: env.PROTOELN_MONGODB_URI,

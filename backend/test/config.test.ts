@@ -5,6 +5,7 @@ import { readConfig } from '../src/config.ts'
 describe('readConfig', () => {
   it('has development defaults, with sign-in off', () => {
     expect(readConfig({})).toEqual({
+      commit: null,
       port: 3000,
       publicUrl: 'http://127.0.0.1:5174',
       mongodbUri: undefined,
@@ -52,6 +53,14 @@ describe('readConfig', () => {
     expect(() => readConfig({ PROTOELN_SESSION_DAYS: '0' })).toThrow(/SESSION_DAYS/)
     expect(() => readConfig({ PROTOELN_READ_ONLY: 'yes' })).toThrow(/READ_ONLY/)
     expect(() => readConfig({ PROTOELN_PUBLIC_READ: 'yes' })).toThrow(/PUBLIC_READ/)
+  })
+
+  it('shortens the commit it was deployed from, and refuses anything else', () => {
+    const commit = 'dc0da77e1b2c3d4e5f60718293a4b5c6d7e8f901'
+    expect(readConfig({ PROTOELN_COMMIT: commit }).commit).toBe('dc0da77')
+    for (const value of ['', 'main', 'dc0da7', 'DC0DA77']) {
+      expect(() => readConfig({ PROTOELN_COMMIT: value })).toThrow(/PROTOELN_COMMIT/)
+    }
   })
 
   it('reads how long the database connection may be idle, a whole number above 0', () => {

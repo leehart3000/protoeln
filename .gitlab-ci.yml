@@ -111,7 +111,8 @@ deploy-staging:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git fetch --tags --force --quiet
     - pnpm --dir frontend build
-    - pnpm --dir backend run deploy
+    # So that the API can say which commit it is (at /api/v1/health)
+    - pnpm --dir backend run deploy --var "PROTOELN_COMMIT:$CI_COMMIT_SHA"
 
 # Deploys to protoeln.org for a release tag (such as v0.1.0), once every check has passed. The
 # Cloudflare variables are protected, so GitLab gives them only to protected tags: release tags
@@ -132,4 +133,4 @@ deploy-production:
     GIT_DEPTH: '0'
   script:
     - pnpm --dir frontend build
-    - pnpm --dir backend exec wrangler deploy --env production
+    - pnpm --dir backend exec wrangler deploy --env production --var "PROTOELN_COMMIT:$CI_COMMIT_SHA"

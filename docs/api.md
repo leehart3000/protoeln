@@ -45,7 +45,7 @@ projects don't reveal that they exist.
 
 | Request | Returns |
 | --- | --- |
-| `GET /api/v1/health` | `{ "status": "ok" }` |
+| `GET /api/v1/health` | `{ "status": "ok", "commit": "1a2b3c4" }`, where `commit` is the Git commit the API was deployed from, or `null` if it isn't known, as when running locally |
 | `GET /api/v1/me` | `{ "user": { name, orcid, orcidUrl, siteAdmin, since, roles } }`, where `roles` lists the projects the person is a member of, each with their role; or `{ "user": null }` if no one is signed in |
 | `GET /api/v1/projects` | The projects the requester can read, by code, each with `yourRole` (the requester's role in it, or `null`) and `canContribute` (whether they can add notebooks and entries) |
 | `GET /api/v1/projects/:code` | `{ project, notebooks }` |
