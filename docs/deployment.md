@@ -127,8 +127,9 @@ just deploy
 ```
 
 runs every check, builds the website, and deploys the Worker to `staging.protoeln.org`.
-Cloudflare sets up the address and its certificate the first time. The website is built with
-`VITE_APP_ENVIRONMENT=Staging`, so a gold "Staging" badge beside the logo shows it isn't the real
+The first time, connect the address afterwards: in the Cloudflare dashboard, open the Worker's
+settings and add `staging.protoeln.org` as a custom domain. Later deploys leave it as it is. The
+website is built with `VITE_APP_ENVIRONMENT=Staging`, so a gold "Staging" badge beside the logo shows it isn't the real
 site ("Local" on your own computer; production will have none).
 
 The new website is served straight away, but the API has been seen to take a few minutes to
@@ -138,19 +139,27 @@ found"; wait a few minutes and try again.
 
 ## Automatic deploys
 
-GitLab CI deploys with a Cloudflare API token that can only deploy Workers. It's set up once:
+GitLab CI deploys with two Cloudflare API tokens, one for each site, which can only deploy that
+site's Worker. They're set up once, after the Worker's first deploy by hand:
 
-1. In the Cloudflare dashboard, go to My Profile, then API Tokens, and choose Create Token. Use
-   the "Edit Cloudflare Workers" template. Under Account Resources choose your account, and
-   under Zone Resources choose `protoeln.org` only. Create it, and copy the token (it's shown
-   only once). Keep a copy in your password safe.
-2. In GitLab, go to the project's Settings, then CI/CD, then Variables, and add two:
-   - `CLOUDFLARE_API_TOKEN`: the token. Tick Protect variable, and choose "Masked and hidden".
+1. In the Cloudflare dashboard, go to Manage account, then Account API tokens, and choose Create
+   Token. Set the scope to Specified Workers, choose only the site's Worker (`protoeln-staging` or
+   `protoeln`), and give it the Editor role and nothing else. Create it, and copy the token (it's
+   shown only once). Keep a copy in your password safe.
+2. In GitLab, go to the project's Settings, then CI/CD, then Variables, and add:
+   - `CLOUDFLARE_API_TOKEN`, once for each site: the site's token, with Environments set to
+     `staging` or `production`. Tick Protect variable, and choose "Masked and hidden".
    - `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID (shown on the Workers page; it isn't
      secret). Tick Protect variable, and choose "Masked".
 
-"Protect variable" means only protected branches (`main` is one by default) can use them, so a
-merge request can't. GitLab lists each deploy under Operate, then Environments, as `staging`.
+"Protect variable" means only protected branches (`main` is one by default) and tags can use them,
+so a merge request can't. Setting Environments keeps each token out of every job but its own site's
+deploy: left at All, the jobs that run the tests would get it too. GitLab lists each deploy under
+Operate, then Environments, as `staging` or `production`.
+
+These tokens can't change a site's address, which would need access to the whole of protoeln.org. So
+the addresses are custom domains set in the Cloudflare dashboard, not `routes` in `wrangler.jsonc`:
+with `routes` there, every deploy sets the address again, and fails.
 
 ## Production (protoeln.org)
 
@@ -165,11 +174,12 @@ on; its data changes only by import (see `docs/read-only.md`).
    and only the built-in role `readWrite` on the `protoeln` database. Keep the connection string
    in your password safe.
 2. **Address:** in Cloudflare's DNS for protoeln.org, make sure there's no record for
-   `protoeln.org` itself (Cloudflare adds one for the Worker when it's first deployed, and won't
-   if one is there already).
+   `protoeln.org` itself (Cloudflare adds one when the address is connected to the Worker, and
+   won't if one is there already).
 3. **ORCID:** add `https://protoeln.org/api/v1/auth/orcid/callback` to the redirect URIs of the
    production ORCID client (the one ProtoLIMS uses).
-4. **First deploy**, by hand, from your computer: `just deploy-production`.
+4. **First deploy**, by hand, from your computer: `just deploy-production`. Then add `protoeln.org`
+   as a custom domain in the Worker's settings, in the Cloudflare dashboard.
 5. **Secrets**, as for staging but with `--env production` (in `backend`):
 
    ```sh
