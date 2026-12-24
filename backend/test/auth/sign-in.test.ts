@@ -15,6 +15,7 @@ afterAll(stopDatabase)
 
 const ORCID = 'https://sandbox.orcid.example'
 const config: Config = {
+  commit: null,
   port: 3000,
   publicUrl: 'http://127.0.0.1:5174',
   mongodbUri: undefined,

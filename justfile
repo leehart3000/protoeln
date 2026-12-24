@@ -140,11 +140,11 @@ worker-dev:
 deploy:
     just check
     VITE_APP_ENVIRONMENT=Staging {{web}} build
-    {{api}} deploy
+    {{api}} run deploy --var "PROTOELN_COMMIT:$(git rev-parse HEAD)"
 
 # The same, to protoeln.org (usually done by GitLab CI for a release tag; see docs/deployment.md).
 # The website has no environment badge.
 deploy-production:
     just check
     VITE_APP_ENVIRONMENT= {{web}} build
-    {{api}} exec wrangler deploy --env production
+    {{api}} exec wrangler deploy --env production --var "PROTOELN_COMMIT:$(git rev-parse HEAD)"

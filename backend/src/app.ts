@@ -45,8 +45,11 @@ export function createApp(options: AppOptions = {}) {
   app.disable('x-powered-by')
   app.use(express.json({ limit: '1mb' }))
 
+  // The commit shows which code is answering: after a deploy, the API can stay on the old code for
+  // some minutes (see docs/deployment.md)
+  const commit = options.config?.commit ?? null
   app.get(`${API}/health`, (_req, res) => {
-    res.json({ status: 'ok' })
+    res.json({ status: 'ok', commit })
   })
 
   const readOnly = options.readOnly ?? options.config?.readOnly ?? false
