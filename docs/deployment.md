@@ -138,19 +138,30 @@ found"; wait a few minutes and try again.
 
 ## Automatic deploys
 
-GitLab CI deploys with a Cloudflare API token that can only deploy Workers. It's set up once:
+GitLab CI deploys with two Cloudflare API tokens, one for each site, which can only deploy that
+site's Worker. They're set up once, after the Worker's first deploy by hand:
 
-1. In the Cloudflare dashboard, go to My Profile, then API Tokens, and choose Create Token. Use
-   the "Edit Cloudflare Workers" template. Under Account Resources choose your account, and
-   under Zone Resources choose `protoeln.org` only. Create it, and copy the token (it's shown
-   only once). Keep a copy in your password safe.
-2. In GitLab, go to the project's Settings, then CI/CD, then Variables, and add two:
-   - `CLOUDFLARE_API_TOKEN`: the token. Tick Protect variable, and choose "Masked and hidden".
+1. In the Cloudflare dashboard, go to Manage account, then Account API tokens, and choose Create
+   Token. Set the scope to Specified Workers, choose only the site's Worker (`protoeln-staging` or
+   `protoeln`), and give it the Editor role and nothing else. Create it, and copy the token (it's
+   shown only once). Keep a copy in your password safe.
+2. In GitLab, go to the project's Settings, then CI/CD, then Variables, and add:
+   - `CLOUDFLARE_API_TOKEN`, once for each site: the site's token, with Environments set to
+     `staging` or `production`. Tick Protect variable, and choose "Masked and hidden".
    - `CLOUDFLARE_ACCOUNT_ID`: your Cloudflare account ID (shown on the Workers page; it isn't
      secret). Tick Protect variable, and choose "Masked".
 
-"Protect variable" means only protected branches (`main` is one by default) can use them, so a
-merge request can't. GitLab lists each deploy under Operate, then Environments, as `staging`.
+"Protect variable" means only protected branches (`main` is one by default) and tags can use them,
+so a merge request can't. Setting Environments keeps each token out of every job but its own site's
+deploy: left at All, the jobs that run the tests would get it too. GitLab lists each deploy under
+Operate, then Environments, as `staging` or `production`.
+
+These tokens can't change a site's address, so CI uploads a new version of the Worker and then
+sends all traffic to it (`wrangler versions upload`, then `wrangler versions deploy`), which leaves
+the address as it is. Two kinds of change to `wrangler.jsonc` therefore need a deploy by hand, with
+your own Cloudflare sign-in (`just deploy` or `just deploy-production`): a new address (`routes`,
+`workers_dev` or `preview_urls`), and a new Durable Object migration (`migrations`). CI stops with
+an error at a new migration, but ignores a new address without saying so.
 
 ## Production (protoeln.org)
 

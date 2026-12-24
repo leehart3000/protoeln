@@ -84,9 +84,14 @@ frontend-checks:
 # Deploys the website and the API, as one Cloudflare Worker, to staging.protoeln.org (see
 # docs/deployment.md). It runs only for main, and only once every job in the check stage has
 # passed. Wrangler reads two CI/CD variables, set in GitLab as protected (so only protected
-# branches such as main can use them) and masked: CLOUDFLARE_API_TOKEN, a token that can only
-# deploy Workers, and CLOUDFLARE_ACCOUNT_ID. The Worker's own secrets (MongoDB, ORCID, site
+# branches such as main can use them) and masked: CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_API_TOKEN,
+# which has a different value for each environment, so that only this job gets staging's token, and
+# that token can only deploy staging's Worker. The Worker's own secrets (MongoDB, ORCID, site
 # admins) stay in Cloudflare, so this job never sees them.
+#
+# It uploads a new version, then sends all traffic to it, rather than using `wrangler deploy`,
+# which also sets the site's address again every time. That needs access to all of protoeln.org,
+# production's address included. The tag names the version uploaded by this very job.
 deploy-staging:
   extends: .pnpm
   stage: deploy
@@ -110,12 +115,14 @@ deploy-staging:
     - git config --global --add safe.directory "$CI_PROJECT_DIR"
     - git fetch --tags --force --quiet
     - pnpm --dir frontend build
-    - pnpm --dir backend run deploy
+    - pnpm --dir backend exec wrangler versions upload --env="" --tag "job-$CI_JOB_ID"
+    - pnpm --dir backend exec wrangler versions deploy --env="" --version-tag "job-$CI_JOB_ID@100%" --yes
 
 # Deploys to protoeln.org for a release tag (such as v0.1.0), once every check has passed. The
 # Cloudflare variables are protected, so GitLab gives them only to protected tags: release tags
 # must be protected (Settings, then Repository, then Protected tags: v*). The website is built
-# with no environment badge, and the Worker's settings lock it read-only on every deploy.
+# with no environment badge, and the Worker's settings lock it read-only on every deploy. It
+# deploys in two steps, as for staging.
 deploy-production:
   extends: .pnpm
   stage: deploy
@@ -131,4 +138,5 @@ deploy-production:
     GIT_DEPTH: '0'
   script:
     - pnpm --dir frontend build
-    - pnpm --dir backend exec wrangler deploy --env production
+    - pnpm --dir backend exec wrangler versions upload --env production --tag "job-$CI_JOB_ID"
+    - pnpm --dir backend exec wrangler versions deploy --env production --version-tag "job-$CI_JOB_ID@100%" --yes
