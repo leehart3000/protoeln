@@ -114,8 +114,9 @@ web-typecheck:
 web-test *args:
     {{web}} test {{args}}
 
-# Run the end-to-end tests with Playwright; extra arguments go to Playwright
+# Build the website, then test it with the API in a browser; extra arguments go to Playwright
 web-e2e *args:
+    {{web}} build
     {{web}} test:e2e {{args}}
 
 # Run every frontend check CI runs, without changing any files
