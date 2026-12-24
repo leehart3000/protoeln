@@ -84,8 +84,9 @@ frontend-checks:
 # Deploys the website and the API, as one Cloudflare Worker, to staging.protoeln.org (see
 # docs/deployment.md). It runs only for main, and only once every job in the check stage has
 # passed. Wrangler reads two CI/CD variables, set in GitLab as protected (so only protected
-# branches such as main can use them) and masked: CLOUDFLARE_API_TOKEN, a token that can only
-# deploy Workers, and CLOUDFLARE_ACCOUNT_ID. The Worker's own secrets (MongoDB, ORCID, site
+# branches such as main can use them) and masked: CLOUDFLARE_ACCOUNT_ID, and CLOUDFLARE_API_TOKEN,
+# which has a different value for each environment, so that only this job gets staging's token, and
+# that token can only deploy staging's Worker. The Worker's own secrets (MongoDB, ORCID, site
 # admins) stay in Cloudflare, so this job never sees them.
 deploy-staging:
   extends: .pnpm
