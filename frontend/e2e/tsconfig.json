@@ -1,4 +1,8 @@
 {
-  "extends": "@tsconfig/node24/tsconfig.json",
-  "include": ["./**/*"]
+  // The browser tests run in Node.js, as the settings files do
+  "extends": "../tsconfig.node.json",
+  "include": ["./**/*"],
+  "compilerOptions": {
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.e2e.tsbuildinfo"
+  }
 }

@@ -88,3 +88,27 @@ just check
 
 runs everything CI runs: formatting, linting, type-checking and tests with coverage, for the
 content package, the backend and the frontend. Tests use a temporary MongoDB server, never Atlas.
+
+## The browser test
+
+The other tests check the website with a stand-in for the API, and the API without the website.
+The browser test (`frontend/e2e`) checks that they work together: it builds the website, and reads
+it in Chromium as a visitor would, under the site's security policy. It covers the home page, the
+list of entries, an entry and an earlier version of it, and an address that doesn't exist. It
+also fails if the browser reports an error. It doesn't cover signing in or editing.
+
+The first time, install the browser:
+
+```sh
+pnpm --dir frontend exec playwright install chromium
+```
+
+Then:
+
+```sh
+just web-e2e
+```
+
+It starts its own site at `http://127.0.0.1:4175` (`backend/test/e2e-server.ts`), with its own
+temporary database holding the example data, and stops both afterwards. It needs no settings, and
+never uses your development database or Atlas. CI runs it on merge requests only.

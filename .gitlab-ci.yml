@@ -50,9 +50,9 @@ content-checks:
     - pnpm --dir packages/content typecheck
     - pnpm --dir packages/content coverage
 
-backend-checks:
+# For jobs that run a temporary MongoDB server
+.pnpm-mongodb:
   extends: .pnpm
-  stage: check
   variables:
     # Keep the MongoDB server program the tests download, so later runs needn't fetch it again
     MONGOMS_DOWNLOAD_DIR: $CI_PROJECT_DIR/.mongodb-binaries
@@ -65,9 +65,15 @@ backend-checks:
     - key: mongodb-binaries
       paths:
         - .mongodb-binaries
-  script:
-    # The temporary MongoDB server used by the tests needs libcurl, which the slim image lacks
+  before_script:
+    - !reference [.pnpm, before_script]
+    # The temporary MongoDB server needs libcurl, which the slim image lacks
     - apt-get update -qq && apt-get install -y -qq --no-install-recommends libcurl4 > /dev/null
+
+backend-checks:
+  extends: .pnpm-mongodb
+  stage: check
+  script:
     - pnpm --dir backend format:check
     - pnpm --dir backend lint
     - pnpm --dir backend typecheck
@@ -82,6 +88,26 @@ frontend-checks:
     - pnpm --dir frontend typecheck
     - pnpm --dir frontend coverage
     - pnpm --dir frontend build
+
+# Reads the built website, with the API, in a real browser (see docs/development.md). Only for
+# merge requests, as CI minutes are limited and everything reaches main through one.
+browser-test:
+  extends: .pnpm-mongodb
+  stage: check
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  timeout: 10 minutes
+  script:
+    # Through pnpm, so that the browser is always the one for the version in the lock file
+    - pnpm --dir frontend exec playwright install --with-deps chromium
+    - pnpm --dir frontend build
+    - pnpm --dir frontend test:e2e
+  artifacts:
+    # Traces and screenshots, of invented example data only
+    when: on_failure
+    expire_in: 1 week
+    paths:
+      - frontend/test-results/
 
 # Deploys the website and the API, as one Cloudflare Worker, to staging.protoeln.org (see
 # docs/deployment.md). It runs only for main, and only once every job in the check stage has
