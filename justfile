@@ -148,3 +148,8 @@ deploy-production:
     just check
     VITE_APP_ENVIRONMENT= {{web}} build
     {{api}} exec wrangler deploy --env production --var "PROTOELN_COMMIT:$(git rev-parse HEAD)"
+
+# Check that a deployed site is up: `just smoke-test https://protoeln.org --demo`. With a commit
+# after the address, it also waits for the site to be on it.
+smoke-test site *args:
+    node backend/src/smoke-test.ts {{site}} {{args}}

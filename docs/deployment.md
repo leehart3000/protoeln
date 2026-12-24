@@ -28,6 +28,9 @@ a quiet spell.
 
 ## Running your own
 
+**ProtoELN is a prototype, and isn't ready for a real lab's records.** Run your own to try it out or to
+work on it, not to keep records you need.
+
 ProtoELN is meant for labs to run themselves, and protoeln.org is a demonstration of it. This page
 describes the demonstration's two sites. For your own, change what is particular to them:
 
@@ -38,10 +41,11 @@ describes the demonstration's two sites. For your own, change what is particular
   (the licence asks for yours to be offered, if you change it). The About and Privacy pages show
   these, so check that the privacy notice is true of your site;
 - the accounts, addresses, secrets and tokens described below, which are all your own;
-- in `.gitlab-ci.yml`: the sites' addresses, if you deploy with GitLab CI.
+- in `.gitlab-ci.yml`: the sites' addresses, if you deploy with GitLab CI, and `--demo` in the
+  `smoke-production` job, unless yours is a read-only demonstration too.
 
-The demonstration has no backups, as its data can be imported again. A lab's records can't be, so
-arrange backups of the database and the files before relying on it.
+The demonstration has no backups, as its data can be imported again. A lab's records can't be: they
+would also need backups of the database and the files.
 
 ## Trying it locally first
 
@@ -225,6 +229,16 @@ git push origin v0.1.0
 
 GitLab CI runs every check, then deploys it to protoeln.org (the `deploy-production` job). The
 footer then shows "Version 0.1.0".
+
+Five minutes later, the `smoke-production` job checks the site as a visitor would see it: that the
+website and the API are both on the new commit, that the API can read the database, that there are
+entries to show, and that the site is read-only. If it fails, the pipeline does too, but the release
+stays live: look at the job's log, then fix it or roll back. The same check can be run by hand, from
+anywhere that has Node.js:
+
+```sh
+just smoke-test https://protoeln.org --demo
+```
 
 ### Rolling back
 
