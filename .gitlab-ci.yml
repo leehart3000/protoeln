@@ -15,6 +15,7 @@ workflow:
 stages:
   - check
   - deploy
+  - verify
 
 default:
   # Keep the major version in step with .node-version. The digest fixes exactly which build of the
@@ -135,3 +136,19 @@ deploy-production:
   script:
     - pnpm --dir frontend build
     - pnpm --dir backend exec wrangler deploy --env production --var "PROTOELN_COMMIT:$CI_COMMIT_SHA"
+
+# Checks that protoeln.org is up, and on the release's commit, by reading it as a visitor would (see
+# backend/src/smoke.ts). The API can stay on its old code for 5 minutes after a deploy, so this
+# starts once they have passed, and then waits up to 10 more. It names no environment, so it's
+# given no Cloudflare token, and it needs no packages. If it fails, the release stays live: decide
+# whether to roll back (see "Rolling back" in docs/deployment.md).
+smoke-production:
+  stage: verify
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d/
+      when: delayed
+      start_in: 5 minutes
+  interruptible: false
+  timeout: 15 minutes
+  script:
+    - node backend/src/smoke-test.ts https://protoeln.org "$CI_COMMIT_SHA" --demo
