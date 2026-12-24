@@ -131,3 +131,5 @@ submitted content is invalid.
 | 500 | Something went wrong on the server (details are logged, not sent) |
 | 502 | ORCID didn't complete a sign-in |
 | 503 | Sign-in with ORCID isn't set up on this server |
+| 503 | On Cloudflare, the database can't be reached: `"The database can't be reached. Please try again in a moment."` |
+| 503 | The history check took longer than 10 seconds: `"The history check took too long. Please try again in a moment."` |

@@ -13,7 +13,13 @@ import {
 } from '@protoeln/content'
 
 import { isLocked } from '../access.ts'
-import { ConflictError, ForbiddenError, InvalidError, NotFoundError } from '../errors.ts'
+import {
+  ConflictError,
+  ForbiddenError,
+  InvalidError,
+  NotFoundError,
+  UnavailableError,
+} from '../errors.ts'
 import { historyProblems } from '../integrity/history-check.ts'
 import { diffJson } from '../integrity/json-patch.ts'
 import { versionHash } from '../integrity/version-hash.ts'
@@ -288,22 +294,38 @@ export async function createVersion(input: { entryId: Id; userId: Id; note?: str
   })
 }
 
-// Checks an entry's stored versions (see integrity/history-check.ts). Returns the problems found
-// (none if it found none).
-export async function verifyVersions(entryId: Id): Promise<string[]> {
-  // The entry and its versions are read from one snapshot, so that a version created meanwhile
-  // (which is saved along with the entry's latestVersion) is seen by both reads or by neither
-  const { entry, versions } = await mongoose.connection.transaction(
-    async (session) => {
+// The entry and its versions, read from one snapshot, so that a version created meanwhile
+// (which is saved along with the entry's latestVersion) is seen by both reads or by neither.
+// Anyone can ask for this, so it has a time limit, retries included: without one, the driver can
+// repeat a transaction for two minutes.
+async function readHistory(entryId: Id, limitMs: number) {
+  // Mongoose passes timeoutMS on to the driver, but its types leave it out
+  const options: mongoose.mongo.TransactionOptions & { timeoutMS: number } = {
+    readConcern: { level: 'snapshot' },
+    timeoutMS: limitMs,
+  }
+  try {
+    return await mongoose.connection.transaction(async (session) => {
       const entry = await EntryModel.findById(entryId)
         .select('latestVersion')
         .session(session)
         .lean()
       const versions = await EntryVersionModel.find({ entryId }).session(session).lean()
       return { entry, versions }
-    },
-    { readConcern: { level: 'snapshot' } },
-  )
+    }, options)
+  } catch (error) {
+    if (error instanceof mongoose.mongo.MongoOperationTimeoutError) {
+      console.error('The history check took too long:', error)
+      throw new UnavailableError('The history check took too long. Please try again in a moment.')
+    }
+    throw error
+  }
+}
+
+// Checks an entry's stored versions (see integrity/history-check.ts). Returns the problems found
+// (none if it found none).
+export async function verifyVersions(entryId: Id, limitMs = 10_000): Promise<string[]> {
+  const { entry, versions } = await readHistory(entryId, limitMs)
   if (entry === null) {
     throw new NotFoundError('Entry not found')
   }

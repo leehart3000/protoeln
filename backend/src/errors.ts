@@ -19,6 +19,11 @@ export class ConflictError extends Error {
   readonly status = 409
 }
 
+// Something the request needs can't be had just now; trying again later may work
+export class UnavailableError extends Error {
+  readonly status = 503
+}
+
 export class InvalidError extends Error {
   readonly status = 422
   readonly problems: { path: string; message: string }[]

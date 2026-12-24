@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import mongoose from 'mongoose'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EntryVersionModel } from '../../src/data/models/entry-version.ts'
 import { EntryModel } from '../../src/data/models/entry.ts'
@@ -293,6 +294,33 @@ describe('versions', () => {
       intact: false,
       problems: ["Version 1's fingerprint can't be checked: its date is missing or not valid"],
     })
+  })
+
+  it('asks to try again when the history check takes too long', async () => {
+    const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const timeout = new mongoose.mongo.MongoOperationTimeoutError('Timed out', {
+      cause: new Error('The database is slow'),
+    })
+    const transaction = vi.spyOn(mongoose.connection, 'transaction').mockRejectedValueOnce(timeout)
+
+    try {
+      const check = await api()
+        .get(`/api/v1/entries/${entryCode}/history-check`)
+        .set('X-Test-User', ids.viewer)
+
+      expect(check.status).toBe(503)
+      expect(check.body).toEqual({
+        error: 'The history check took too long. Please try again in a moment.',
+      })
+      expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
+        readConcern: { level: 'snapshot' },
+        timeoutMS: 10_000,
+      })
+      expect(logged).toHaveBeenCalledWith('The history check took too long:', timeout)
+    } finally {
+      transaction.mockRestore()
+      logged.mockRestore()
+    }
   })
 
   it('says a version that does not exist is not found', async () => {

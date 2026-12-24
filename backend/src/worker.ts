@@ -4,6 +4,12 @@ import mongoose from 'mongoose'
 
 import { createApp } from './app.ts'
 import { readConfig } from './config.ts'
+import {
+  connectMongoose,
+  connectWhileBlocking,
+  databaseConnection,
+  DatabaseUnreachableError,
+} from './database-connection.ts'
 import { s3Store } from './files/s3.ts'
 import type { FileStore } from './files/store.ts'
 import { sessionAuthenticate } from './http/session-auth.ts'
@@ -15,9 +21,11 @@ import { answerApi } from './http/worker-files.ts'
 //
 // The API runs in one Durable Object, which keeps its MongoDB connection open between
 // requests. A plain Worker can't reuse a connection from one request in the next, so it would
-// have to connect to Atlas afresh for every request. The Durable Object is placed in western
-// Europe, near the Atlas cluster (AWS Ireland). Files are the exception: the API checks who may
-// see one, and the Worker sends its bytes (see http/worker-files.ts).
+// have to connect to Atlas afresh for every request. Where PROTOELN_DATABASE_IDLE_SECONDS is
+// set, the connection is closed after that long without a request, so that the object can sleep
+// (see database-connection.ts). The Durable Object is placed in western Europe, near the Atlas
+// cluster (AWS Ireland). Files are the exception: the API checks who may see one, and the Worker
+// sends its bytes (see http/worker-files.ts).
 
 interface Env {
   API: DurableObjectNamespace
@@ -39,6 +47,8 @@ function settingsFrom(env: Env): Record<string, string> {
 let listening = false
 
 export class Api extends DurableObject<Env> {
+  private database: ReturnType<typeof databaseConnection>
+
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env)
     const config = readConfig(settingsFrom(env))
@@ -55,20 +65,35 @@ export class Api extends DurableObject<Env> {
       }).listen(PORT)
       listening = true
     }
-    // Requests wait until the database is connected
-    void ctx.blockConcurrencyWhile(async () => {
-      if (mongoose.connection.readyState === 0) {
-        await mongoose.connect(uri, {
-          dbName: config.mongodbDatabase,
-          maxPoolSize: 5,
-          serverSelectionTimeoutMS: 10_000,
-        })
-      }
+    const connect = () =>
+      connectMongoose(uri, {
+        dbName: config.mongodbDatabase,
+        maxPoolSize: 5,
+        serverSelectionTimeoutMS: 10_000,
+      })
+    this.database = databaseConnection({
+      // Holding everything back while connecting means that an object stuck there is reset,
+      // after 30 seconds
+      connect: () =>
+        connectWhileBlocking((callback) => ctx.blockConcurrencyWhile(callback), connect),
+      // Not held back: closing waits for answers on connections opened outside
+      disconnect: () => mongoose.disconnect(),
+      idleSeconds: config.databaseIdleSeconds,
+      onStuckClosing: () => ctx.abort('Closing the database connection is stuck'),
     })
+    console.log('API object started')
   }
 
   async fetch(request: Request): Promise<Response> {
-    return handleAsNodeRequest(PORT, request)
+    try {
+      // Waits until the database is connected
+      return await this.database.run(() => handleAsNodeRequest(PORT, request))
+    } catch (error) {
+      if (error instanceof DatabaseUnreachableError) {
+        return Response.json({ error: error.message }, { status: error.status })
+      }
+      throw error
+    }
   }
 }
 

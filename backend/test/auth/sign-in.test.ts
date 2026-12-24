@@ -19,6 +19,7 @@ const config: Config = {
   publicUrl: 'http://127.0.0.1:5174',
   mongodbUri: undefined,
   mongodbDatabase: 'test',
+  databaseIdleSeconds: null,
   orcid: { baseUrl: ORCID, clientId: 'APP-TEST', clientSecret: 'secret' },
   sessionDays: 14,
   siteAdmins: [],

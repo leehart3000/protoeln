@@ -20,6 +20,9 @@ export interface Config {
   publicUrl: string
   mongodbUri: string | undefined
   mongodbDatabase: string
+  // On Cloudflare only: how long without a request before the database connection is closed, so
+  // that the API can sleep (see database-connection.ts). Null never closes it.
+  databaseIdleSeconds: number | null
   // Sign-in with ORCID is off until a client ID and secret are set
   orcid: OrcidSettings | null
   // How long someone stays signed in
@@ -85,12 +88,17 @@ export function readConfig(env: Record<string, string | undefined> = process.env
   if (!Number.isInteger(sessionDays) || sessionDays < 1 || sessionDays > 90) {
     throw new Error('PROTOELN_SESSION_DAYS must be a whole number of days from 1 to 90')
   }
+  const idleSeconds = env.PROTOELN_DATABASE_IDLE_SECONDS
+  if (idleSeconds !== undefined && !/^[1-9]\d*$/.test(idleSeconds)) {
+    throw new Error('PROTOELN_DATABASE_IDLE_SECONDS must be a whole number above 0')
+  }
 
   return {
     port: Number(env.PORT ?? 3000),
     publicUrl: (env.PROTOELN_PUBLIC_URL ?? 'http://127.0.0.1:5174').replace(/\/+$/, ''),
     mongodbUri: env.PROTOELN_MONGODB_URI,
     mongodbDatabase: env.PROTOELN_MONGODB_DATABASE ?? 'protoeln',
+    databaseIdleSeconds: idleSeconds === undefined ? null : Number(idleSeconds),
     orcid:
       clientId && clientSecret
         ? {
