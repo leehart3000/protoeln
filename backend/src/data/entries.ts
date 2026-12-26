@@ -296,29 +296,32 @@ export async function createVersion(input: { entryId: Id; userId: Id; note?: str
 
 // The entry and its versions, read from one snapshot, so that a version created meanwhile
 // (which is saved along with the entry's latestVersion) is seen by both reads or by neither.
-// Anyone can ask for this, so it has a time limit, retries included: without one, the driver can
-// repeat a transaction for two minutes.
+// A snapshot session does this without a transaction, which the driver could repeat for two
+// minutes. Anyone can ask for this, so it has a time limit: one signal for both reads, which also
+// covers the wait for the database server and for a free connection.
 async function readHistory(entryId: Id, limitMs: number) {
-  // Mongoose passes timeoutMS on to the driver, but its types leave it out
-  const options: mongoose.mongo.TransactionOptions & { timeoutMS: number } = {
-    readConcern: { level: 'snapshot' },
-    timeoutMS: limitMs,
-  }
+  const signal = AbortSignal.timeout(limitMs)
+  const session = await mongoose.startSession({ snapshot: true })
   try {
-    return await mongoose.connection.transaction(async (session) => {
-      const entry = await EntryModel.findById(entryId)
-        .select('latestVersion')
-        .session(session)
-        .lean()
-      const versions = await EntryVersionModel.find({ entryId }).session(session).lean()
-      return { entry, versions }
-    }, options)
+    // One after the other: the first read sets the moment that the second one sees
+    const entry = await EntryModel.findById(entryId)
+      .select('latestVersion')
+      .session(session)
+      .setOptions({ signal })
+      .lean()
+    const versions = await EntryVersionModel.find({ entryId })
+      .session(session)
+      .setOptions({ signal })
+      .lean()
+    return { entry, versions }
   } catch (error) {
-    if (error instanceof mongoose.mongo.MongoOperationTimeoutError) {
+    if (signal.aborted) {
       console.error('The history check took too long:', error)
       throw new UnavailableError('The history check took too long. Please try again in a moment.')
     }
     throw error
+  } finally {
+    await session.endSession()
   }
 }
 
