@@ -63,6 +63,6 @@ describe('Privacy page', () => {
     for (const processor of ['Cloudflare', 'MongoDB Atlas', 'ORCID']) {
       expect(screen.getByText(processor, { selector: 'strong' })).toBeInTheDocument()
     }
-    expect(screen.getByText(/Last updated: 6 November 2026/)).toBeInTheDocument()
+    expect(screen.getByText(/Last updated: 26 December 2026/)).toBeInTheDocument()
   })
 })

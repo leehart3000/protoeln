@@ -52,8 +52,8 @@ const howItsUsed = computed(() => {
       This site's <ExternalLink :href="sourceUrl" text="source code" /> is available.
     </p>
     <p>
-      {{ runBy }} Contact: <a :href="`mailto:${email}`" :class="textLink">{{ email }}</a
-      >. See also the <RouterLink to="/privacy" :class="textLink">privacy notice</RouterLink>.
+      {{ runBy }} Contact: <a :href="`mailto:${email}`" :class="textLink">{{ email }}</a>. See also
+      the <RouterLink to="/privacy" :class="textLink">privacy notice</RouterLink>.
     </p>
   </div>
 </template>

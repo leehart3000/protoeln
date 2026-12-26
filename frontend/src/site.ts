@@ -24,5 +24,5 @@ export const SITE = {
   // Where to complain about how personal data is handled.
   regulator: { name: "the Information Commissioner's Office", url: 'https://ico.org.uk' },
   // When the privacy notice last changed.
-  privacyUpdated: '6 November 2026',
+  privacyUpdated: '26 December 2026',
 }

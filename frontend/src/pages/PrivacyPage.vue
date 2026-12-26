@@ -21,8 +21,7 @@ const email = `mailto:${SITE.contactEmail}`
       <p>
         This site is run by {{ SITE.operator }}, {{ SITE.operatorDetail }}. {{ SITE.operator }}
         decides how personal data here is used, and is the data controller. Contact:
-        <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a
-        >.
+        <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a>.
       </p>
     </div>
   </section>
@@ -71,7 +70,9 @@ const email = `mailto:${SITE.contactEmail}`
       <p>
         The site sets only two cookies, both needed for signing in: one lasting 10 minutes while
         ORCID checks who you are, and your session, lasting up to 14 days. If you choose light or
-        dark mode, that choice is saved in your own browser, not sent to the site.
+        dark mode, that choice is saved in your own browser, not sent to the site. While you browse,
+        your browser also keeps the addresses of the pages you've opened in that tab and how far
+        down you were, usually until you close the tab. This isn't sent to the site either.
       </p>
     </div>
   </section>
@@ -130,8 +131,7 @@ const email = `mailto:${SITE.contactEmail}`
       <p>
         You can ask to see the personal data held about you, have it corrected, or have it deleted,
         and you can object to how it's used. Email
-        <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a
-        >.
+        <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a>.
       </p>
       <p>
         If you have signed in, your name stays attached to the changes you made, as part of the
