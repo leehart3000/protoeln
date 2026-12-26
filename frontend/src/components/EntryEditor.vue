@@ -127,8 +127,7 @@ onBeforeUnmount(() => {
       aria-label="Problems"
     >
       <li v-for="problem in contentProblems" :key="problem.path + problem.message">
-        <span class="font-mono">{{ problem.path }}</span
-        >: {{ problem.message }}
+        <span class="font-mono">{{ problem.path }}</span>: {{ problem.message }}
       </li>
     </ul>
     <div>

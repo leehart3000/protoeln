@@ -58,8 +58,7 @@ const crumbs = computed(() => {
         Version {{ version.data.value.number }} of the entry
         <RouterLink :to="`/entries/${code}`" :class="textLink" class="font-mono">{{
           code
-        }}</RouterLink
-        >. Versions can't be edited or deleted in ProtoELN.
+        }}</RouterLink>. Versions can't be edited or deleted in ProtoELN.
       </p>
       <dl class="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
         <template v-if="version.data.value.note">
