@@ -25,7 +25,8 @@
     "bindings": [{ "name": "API", "class_name": "Api" }],
   },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Api"] }],
-  "observability": { "enabled": true },
+  // Logged addresses leave out everything after "?", such as the one-time code ORCID sends back
+  "observability": { "enabled": true, "redact_query_string": true },
   "vars": {
     "PROTOELN_PUBLIC_URL": "https://staging.protoeln.org",
     "PROTOELN_MONGODB_DATABASE": "protoeln-staging",

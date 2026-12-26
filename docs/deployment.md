@@ -37,9 +37,10 @@ describes the demonstration's two sites. For your own, change what is particular
 - in `backend/wrangler.jsonc`: the Workers' names, `PROTOELN_PUBLIC_URL`, the database names, and the
   file store's endpoint and buckets. Decide the two access settings too: the demonstration's
   production site is read-only, and shows public projects to everyone (see "Settings" below);
-- in `frontend/src/site.ts`: who runs the site, how to contact them, and where its source code is
-  (the licence asks for yours to be offered, if you change it). The About and Privacy pages show
-  these, so check that the privacy notice is true of your site;
+- in `frontend/src/site.ts`: who runs the site, how to contact them and what happens to that email,
+  who hosts it and how long their logs are kept, the data protection regulator, and where its source
+  code is (the licence asks for yours to be offered, if you change it). The About and Privacy pages
+  show these, so check that the privacy notice is true of your site;
 - the accounts, addresses, secrets and tokens described below, which are all your own;
 - in `.gitlab-ci.yml`: the sites' addresses, if you deploy with GitLab CI, and `--demo` in the
   `smoke-production` job, unless yours is a read-only demonstration too.

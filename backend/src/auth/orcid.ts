@@ -89,7 +89,9 @@ export async function checkIdToken(
     })
     payload = result.payload
   } catch (error) {
-    console.warn("ORCID's ID token didn't check out:", error)
+    // Only the reason: the error itself can hold what the token says, with the person's name and iD
+    const reason = error instanceof Error ? error.message : 'unknown error'
+    console.warn(`ORCID's ID token didn't check out: ${reason}`)
     throw new SignInError(UNCHECKED_REPLY)
   }
   if (typeof payload.nonce !== 'string' || !sameSecret(payload.nonce, nonce)) {

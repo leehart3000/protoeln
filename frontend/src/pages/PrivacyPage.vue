@@ -65,6 +65,32 @@ const email = `mailto:${SITE.contactEmail}`
   </section>
 
   <section :class="section">
+    <h2 :class="sectionHeading">If your work was imported here</h2>
+    <div :class="sectionBody">
+      <p>
+        Some entries here were copied from lab notebooks that others had already published openly,
+        under licences that allow it. For these, the site keeps and shows the names of the original
+        authors, how to cite them, and whatever the notebook itself says, which may name other
+        people. Each entry says where it was published, and links to it.
+      </p>
+      <p>
+        If you're named in one, you can ask for it to be corrected, or for your name to be removed.
+        Email <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a>.
+      </p>
+    </div>
+  </section>
+
+  <section :class="section">
+    <h2 :class="sectionHeading">If you email</h2>
+    <div :class="sectionBody">
+      <p>
+        Email to <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a> is
+        {{ SITE.emailHandling }}. It's used only to deal with what you've written about.
+      </p>
+    </div>
+  </section>
+
+  <section :class="section">
     <h2 :class="sectionHeading">Cookies and your browser</h2>
     <div :class="sectionBody">
       <p>
@@ -83,6 +109,7 @@ const email = `mailto:${SITE.contactEmail}`
       <p>
         Like any website, each request passes through services that keep short-term logs of it.
         Those logs include your IP address, the page asked for, and your browser's description.
+        {{ SITE.hostsOwnRecords }}
       </p>
     </div>
   </section>
@@ -90,10 +117,16 @@ const email = `mailto:${SITE.contactEmail}`
   <section :class="section">
     <h2 :class="sectionHeading">Why (lawful basis)</h2>
     <div :class="sectionBody">
-      <p>
-        Legitimate interests: running the site, keeping it secure, and keeping an accurate record of
-        who recorded what in lab notebooks.
-      </p>
+      <p>Legitimate interests, which are:</p>
+      <ul :class="list">
+        <li>running the site and keeping it secure;</li>
+        <li>keeping an accurate record of who recorded what in lab notebooks;</li>
+        <li>
+          showing how the software works with real, openly published science, and crediting the
+          people who did it;
+        </li>
+        <li>answering emails.</li>
+      </ul>
     </div>
   </section>
 
@@ -105,6 +138,10 @@ const email = `mailto:${SITE.contactEmail}`
           <strong>{{ name }}</strong> {{ role }}.
         </li>
       </ul>
+      <p>
+        ORCID confirms who you are when you sign in, and {{ SITE.mailboxProvider }} provides the
+        mailbox for email. Each also uses data under its own privacy policy.
+      </p>
       <p>
         Where data leaves the country, it's under those providers' published safeguards for
         international transfers.
@@ -119,8 +156,10 @@ const email = `mailto:${SITE.contactEmail}`
         <li>Your account details: while you have an account.</li>
         <li>Sign-ins in progress: 10 minutes at most.</li>
         <li>Sessions: 14 days at most.</li>
-        <li>Hosting logs: {{ SITE.logsKept }}.</li>
+        <li>{{ SITE.logsKept }}</li>
         <li>The record of changes: kept as part of the scientific record.</li>
+        <li>Imported entries, with their authors' names: while they're on the site.</li>
+        <li>Emails: up to a year after the matter is settled.</li>
       </ul>
     </div>
   </section>
@@ -129,18 +168,33 @@ const email = `mailto:${SITE.contactEmail}`
     <h2 :class="sectionHeading">Your rights</h2>
     <div :class="sectionBody">
       <p>
-        You can ask to see the personal data held about you, have it corrected, or have it deleted,
-        and you can object to how it's used. Email
-        <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a>.
+        <strong>You can object at any time to how your personal data is used here.</strong>
+      </p>
+      <p>
+        You can also ask to see the personal data held about you, have it corrected or deleted, or
+        have its use limited while a question about it is settled. Email
+        <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a>. You'll have an answer within
+        a month.
       </p>
       <p>
         If you have signed in, your name stays attached to the changes you made, as part of the
         record. Your account and memberships can be removed, and your name taken out where that
         doesn't break the record.
       </p>
+    </div>
+  </section>
+
+  <section :class="section">
+    <h2 :class="sectionHeading">Complaints</h2>
+    <div :class="sectionBody">
       <p>
-        You can also complain to
-        <ExternalLink :href="SITE.regulator.url" :text="SITE.regulator.name" after="." />
+        If you're unhappy with how your personal data has been handled, email
+        <a :href="email" :class="textLink">{{ SITE.contactEmail }}</a>. Your complaint will be
+        acknowledged within 30 days, looked into, and you'll be told the outcome.
+      </p>
+      <p>
+        You can also complain to {{ SITE.regulator.name }}, at
+        <ExternalLink :href="SITE.regulator.url" :text="SITE.regulator.url" after="." />
       </p>
     </div>
   </section>

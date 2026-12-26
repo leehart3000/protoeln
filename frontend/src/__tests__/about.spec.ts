@@ -60,9 +60,36 @@ describe('Privacy page', () => {
       'href',
       'mailto:privacy@protoeln.org',
     )
-    for (const processor of ['Cloudflare', 'MongoDB Atlas', 'ORCID']) {
+    for (const processor of ['Cloudflare', 'MongoDB Atlas']) {
       expect(screen.getByText(processor, { selector: 'strong' })).toBeInTheDocument()
     }
+    // They use data for themselves too, so they aren't in the list of processors
+    expect(
+      screen.getByText(/ORCID confirms who you are .* and Google provides/),
+    ).toBeInTheDocument()
     expect(screen.getByText(/Last updated: 26 December 2026/)).toBeInTheDocument()
+  })
+
+  it('tells people named in imported entries what they can ask for', async () => {
+    fakeApi({})
+    await renderAt('/privacy')
+
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'If your work was imported here' }),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/or for your name to be removed/)).toBeInTheDocument()
+  })
+
+  it('says how to object, and how to complain to the site and to the regulator', async () => {
+    fakeApi({})
+    await renderAt('/privacy')
+
+    expect(screen.getByText(/You can object at any time/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 2, name: 'Complaints' })).toBeInTheDocument()
+    expect(screen.getByText(/acknowledged within 30 days/)).toBeInTheDocument()
+    expect(screen.getByText(/the Information Commission \(ICO\)/)).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'https://ico.org.uk (opens in a new tab)' }),
+    ).toHaveAttribute('href', 'https://ico.org.uk')
   })
 })
