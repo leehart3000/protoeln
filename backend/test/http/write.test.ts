@@ -1,4 +1,3 @@
-import mongoose from 'mongoose'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { EntryVersionModel } from '../../src/data/models/entry-version.ts'
@@ -298,10 +297,9 @@ describe('versions', () => {
 
   it('asks to try again when the history check takes too long', async () => {
     const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
-    const timeout = new mongoose.mongo.MongoOperationTimeoutError('Timed out', {
-      cause: new Error('The database is slow'),
-    })
-    const transaction = vi.spyOn(mongoose.connection, 'transaction').mockRejectedValueOnce(timeout)
+    // A time limit that has already passed
+    const signal = AbortSignal.abort(new DOMException('Timed out', 'TimeoutError'))
+    const timeout = vi.spyOn(AbortSignal, 'timeout').mockReturnValueOnce(signal)
 
     try {
       const check = await api()
@@ -312,13 +310,10 @@ describe('versions', () => {
       expect(check.body).toEqual({
         error: 'The history check took too long. Please try again in a moment.',
       })
-      expect(transaction).toHaveBeenCalledWith(expect.any(Function), {
-        readConcern: { level: 'snapshot' },
-        timeoutMS: 10_000,
-      })
-      expect(logged).toHaveBeenCalledWith('The history check took too long:', timeout)
+      expect(timeout).toHaveBeenCalledWith(10_000)
+      expect(logged).toHaveBeenCalledWith('The history check took too long:', signal.reason)
     } finally {
-      transaction.mockRestore()
+      timeout.mockRestore()
       logged.mockRestore()
     }
   })

@@ -429,11 +429,14 @@ describe('verifyVersions', () => {
 
   describe('with a database that is too slow', () => {
     const LIMIT = 300
-    // Far less than the two minutes the driver would otherwise try for
+    // Soon after the limit, with room for a busy machine
     const SOON = 1500
     const message = 'The history check took too long. Please try again in a moment.'
 
-    async function expectTimeout(entryId: mongoose.Types.ObjectId) {
+    // What's logged depends on where the signal stops the check. The driver treats any error
+    // named TimeoutError, as the signal's is, as its own and replaces it, both while waiting for
+    // a connection and while reading an answer.
+    async function expectTimeout(entryId: mongoose.Types.ObjectId, errorName: string) {
       const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
       const started = Date.now()
       try {
@@ -444,30 +447,52 @@ describe('verifyVersions', () => {
         expect(Date.now() - started).toBeLessThan(SOON)
         expect(logged).toHaveBeenCalledWith(
           'The history check took too long:',
-          expect.any(mongoose.mongo.MongoOperationTimeoutError),
+          expect.objectContaining({ name: errorName }),
         )
       } finally {
         logged.mockRestore()
       }
     }
 
-    it('gives up when the transaction keeps being retried', async () => {
+    it('passes on an error that could be retried at once, without reading again', async () => {
+      const entry = await entryWithVersions(1)
+      const exec = mongoose.Query.prototype.exec
+      const error = new mongoose.mongo.MongoError('Try the transaction again')
+      error.addErrorLabel('TransientTransactionError')
+      const spy = vi.spyOn(mongoose.Query.prototype, 'exec').mockImplementation(async function (
+        this: mongoose.Query<unknown, unknown>,
+      ) {
+        await exec.call(this)
+        throw error
+      })
+
+      try {
+        // With the usual limit, so that a busy machine can't turn this into a timeout
+        await expect(verifyVersions(entry._id)).rejects.toBe(error)
+        expect(spy).toHaveBeenCalledTimes(1)
+      } finally {
+        spy.mockRestore()
+      }
+    })
+
+    it('gives up while a read is under way', async () => {
       const entry = await entryWithVersions(1)
       const exec = mongoose.Query.prototype.exec
       const spy = vi.spyOn(mongoose.Query.prototype, 'exec').mockImplementation(async function (
         this: mongoose.Query<unknown, unknown>,
       ) {
-        await exec.call(this)
-        const error = new mongoose.mongo.MongoError('Try the transaction again')
-        error.addErrorLabel('TransientTransactionError')
-        throw error
+        // Makes the database itself take a second over the read
+        this.where({ $where: 'sleep(1000) || true' })
+        return exec.call(this)
       })
 
       try {
-        await expectTimeout(entry._id)
+        await expectTimeout(entry._id, 'MongoOperationTimeoutError')
       } finally {
         spy.mockRestore()
       }
+      // The cancelled read closes its connection, so the next check needs another
+      expect(await verifyVersions(entry._id)).toEqual([])
     })
 
     it('gives up when a read starts after the limit', async () => {
@@ -481,7 +506,7 @@ describe('verifyVersions', () => {
       })
 
       try {
-        await expectTimeout(entry._id)
+        await expectTimeout(entry._id, 'TimeoutError')
       } finally {
         spy.mockRestore()
       }
@@ -500,7 +525,7 @@ describe('verifyVersions', () => {
 
       try {
         await new Promise((resolve) => setTimeout(resolve, 100))
-        await expectTimeout(entry._id)
+        await expectTimeout(entry._id, 'MongoWaitQueueTimeoutError')
       } finally {
         await busy
         await mongoose.disconnect()
