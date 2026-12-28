@@ -14,10 +14,12 @@ import { s3Store } from './files/s3.ts'
 import type { FileStore } from './files/store.ts'
 import { sessionAuthenticate } from './http/session-auth.ts'
 import { answerApi } from './http/worker-files.ts'
+import { answerPage, isApiAddress } from './http/worker-pages.ts'
 
 // Runs ProtoELN on Cloudflare Workers (see docs/deployment.md): the website's files are served
-// by Cloudflare, and requests to /api go to the API, which is the same Express app as under
-// Node.js (server.ts).
+// by Cloudflare, and requests below /api/ go to the API, which is the same Express app as under
+// Node.js (server.ts). Every other address that isn't a file is answered with the website's page,
+// as a 404 if there's no page there (see http/worker-pages.ts).
 //
 // The API runs in one Durable Object, which keeps its MongoDB connection open between
 // requests. A plain Worker can't reuse a connection from one request in the next, so it would
@@ -97,10 +99,6 @@ export class Api extends DurableObject<Env> {
   }
 }
 
-function isApiPath(pathname: string) {
-  return pathname === '/api' || pathname.startsWith('/api/')
-}
-
 // Made when first needed, and kept for later requests
 let files: FileStore | null | undefined
 
@@ -114,7 +112,7 @@ function fileStore(env: Env) {
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
-    if (isApiPath(new URL(request.url).pathname)) {
+    if (isApiAddress(new URL(request.url).pathname)) {
       const api = env.API.get(env.API.idFromName('api'), { locationHint: 'weur' })
       return answerApi(
         request,
@@ -122,6 +120,6 @@ export default {
         () => fileStore(env),
       )
     }
-    return env.ASSETS.fetch(request)
+    return answerPage(request, (asked) => env.ASSETS.fetch(asked))
   },
 }

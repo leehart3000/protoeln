@@ -7,6 +7,8 @@ import mongoose from 'mongoose'
 
 import { createApp } from '../src/app.ts'
 import { addDemoData } from '../src/data/demo.ts'
+import { isPageAddress } from '../src/http/page-addresses.ts'
+import { isApiAddress } from '../src/http/worker-pages.ts'
 import { SECURITY_HEADERS } from '../src/security-headers.ts'
 
 // The site that the browser tests read (see frontend/e2e): the built website and the API on one
@@ -62,13 +64,20 @@ site.use((_req, res, next) => {
   next()
 })
 site.use((req, res, next) => {
-  if (req.path === '/api' || req.path.startsWith('/api/')) api(req, res, next)
+  if (isApiAddress(req.path)) api(req, res, next)
   else next()
 })
-site.use(express.static(WEBSITE))
-// Any other address is one of the website's own pages
-site.use((_req, res) => {
-  res.sendFile('index.html', { root: WEBSITE })
+// No redirect from a folder's address, such as /assets, to add a slash: Cloudflare has none
+site.use(express.static(WEBSITE, { redirect: false }))
+// Any other address is answered as on Cloudflare (see src/http/worker-pages.ts): a missing file
+// under /assets/ with a plain 404, and the rest with the website's page, as a 404 if there's no
+// page there
+site.use((req, res) => {
+  if (req.path.startsWith('/assets/')) {
+    res.status(404).end()
+    return
+  }
+  res.status(isPageAddress(req.path) ? 200 : 404).sendFile('index.html', { root: WEBSITE })
 })
 
 site.listen(PORT, HOST, (error) => {

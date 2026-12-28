@@ -1,5 +1,5 @@
 // Cloudflare Workers set-up for ProtoELN (see docs/deployment.md). One Worker serves the
-// website's files and passes /api requests to the API, so both share one address, as in
+// website and passes requests below /api/ to the API, so both share one address, as in
 // development. Secrets (the MongoDB connection string and the ORCID client secret) are set with
 // `wrangler secret put`, never written here. The settings at the top are staging's; production
 // (protoeln.org) is the "production" environment at the bottom, deployed with --env production.
@@ -17,9 +17,11 @@
   "assets": {
     "directory": "../frontend/dist",
     "binding": "ASSETS",
-    // Any address that isn't a file is a page of the website (Vue Router finds it)
-    "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"],
+    // Files are sent without the Worker. Any other address goes to it: the Worker sends the
+    // website's page, with status 404 unless the address is a page's (see src/http/worker-pages.ts)
+    "not_found_handling": "none",
+    // /api/ always goes to the Worker. /assets/ never does, so a missing file there is a plain 404.
+    "run_worker_first": ["/api/*", "!/assets/*"],
   },
   "durable_objects": {
     "bindings": [{ "name": "API", "class_name": "Api" }],
