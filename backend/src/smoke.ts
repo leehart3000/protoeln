@@ -18,12 +18,12 @@ export interface SmokeOptions {
 
 const REQUEST_LIMIT_MS = 20_000
 
-async function get(site: string, path: string) {
+async function get(site: string, path: string, status = 200) {
   const response = await fetch(new URL(path, site), {
     signal: AbortSignal.timeout(REQUEST_LIMIT_MS),
   })
   const body = await response.text()
-  if (response.status !== 200) throw new Error(`${path} answered ${response.status}`)
+  if (response.status !== status) throw new Error(`${path} answered ${response.status}`)
   return { response, body }
 }
 
@@ -36,14 +36,20 @@ async function getJson(site: string, path: string): Promise<unknown> {
   }
 }
 
-// The page, with its security policy, and the script that draws it. The site answers any unknown
-// address with the page itself, so a missing script shows only by its type.
-async function checkWebsite(site: string, commit?: string) {
-  const { response, body } = await get(site, '/')
-  if (!body.includes('id="app"')) throw new Error("/ isn't ProtoELN's page")
+// The website's page, with its security policy, at an address that should answer with `status`
+async function getPage(site: string, path: string, status?: number) {
+  const { response, body } = await get(site, path, status)
+  if (!body.includes('id="app"')) throw new Error(`${path} isn't ProtoELN's page`)
   if (!response.headers.get('Content-Security-Policy')) {
-    throw new Error('/ has no Content-Security-Policy')
+    throw new Error(`${path} has no Content-Security-Policy`)
   }
+  return body
+}
+
+// The home page, and the script that draws it. The script's type is checked too, as a site can
+// answer a missing file with its page.
+async function checkWebsite(site: string, commit?: string) {
+  const body = await getPage(site, '/')
   const script = /<script[^>]* src="(\/assets\/[^"]+\.js)"/.exec(body)?.[1]
   if (script === undefined) throw new Error('/ names no script in /assets')
   const code = await get(site, script)
@@ -54,6 +60,11 @@ async function checkWebsite(site: string, commit?: string) {
   if (commit !== undefined && !code.body.includes(commit)) {
     throw new Error(`the website isn't on ${commit}`)
   }
+}
+
+// An address with no page says so, to search engines and scripts too, and still shows the site
+async function checkMissingPage(site: string) {
+  await getPage(site, '/no-such-page', 404)
 }
 
 // Where the API runs on Cloudflare, it answers only once it's connected to the database
@@ -107,6 +118,7 @@ export async function smokeTest(options: SmokeOptions): Promise<boolean> {
 
   const results = [
     await passes('website', () => checkWebsite(site, commit)),
+    await passes('missing page', () => checkMissingPage(site)),
     await passes('API', () => checkHealth(site, commit)),
     await passes('entries', () => checkEntries(site, demo)),
   ]

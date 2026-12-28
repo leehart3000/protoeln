@@ -19,7 +19,8 @@ interface Answer {
 
 const JSON_TYPE = 'application/json'
 
-// A small stand-in for a deployed site. As on Cloudflare, an unknown address gets the page.
+// A small stand-in for a deployed site. As on Cloudflare, an unknown address gets the page, as
+// a 404.
 function answers(): Record<string, Answer> {
   return {
     '/': { body: PAGE },
@@ -42,7 +43,7 @@ async function run(
   options: Partial<SmokeOptions> = {},
 ) {
   server = createServer((req, res) => {
-    const answer = answerTo(req.url ?? '/') ?? { body: PAGE }
+    const answer = answerTo(req.url ?? '/') ?? { status: 404, body: PAGE }
     const policy = answer.policy === undefined ? "default-src 'self'" : answer.policy
     if (policy !== null) res.setHeader('Content-Security-Policy', policy)
     res.setHeader('Content-Type', answer.type ?? 'text/html')
@@ -68,8 +69,22 @@ describe('the smoke test', () => {
     const site = answers()
     const { passed, lines } = await run((path) => site[path])
 
-    expect(lines).toEqual(['ok    website', 'ok    API', 'ok    entries', 'ok    read-only'])
+    expect(lines).toEqual([
+      'ok    website',
+      'ok    missing page',
+      'ok    API',
+      'ok    entries',
+      'ok    read-only',
+    ])
     expect(passed).toBe(true)
+  })
+
+  it('fails a site that answers 200 to everything', async () => {
+    const site = answers()
+    const { passed, failed } = await run((path) => site[path] ?? { body: PAGE })
+
+    expect(failed).toEqual(['FAIL  missing page: /no-such-page answered 200'])
+    expect(passed).toBe(false)
   })
 
   const broken: [string, string, Answer, string][] = [
@@ -79,6 +94,18 @@ describe('the smoke test', () => {
       '/',
       { body: PAGE, policy: null },
       'FAIL  website: / has no Content-Security-Policy',
+    ],
+    [
+      'a missing page with nothing to show',
+      '/no-such-page',
+      { status: 404, body: '' },
+      "FAIL  missing page: /no-such-page isn't ProtoELN's page",
+    ],
+    [
+      'a missing page with no security policy',
+      '/no-such-page',
+      { status: 404, body: PAGE, policy: null },
+      'FAIL  missing page: /no-such-page has no Content-Security-Policy',
     ],
     [
       'a missing script, answered with the page',
@@ -166,6 +193,6 @@ describe('the smoke test', () => {
     const { passed, lines } = await run((path) => site[path], { commit: undefined, demo: false })
 
     expect(passed).toBe(true)
-    expect(lines).toEqual(['ok    website', 'ok    API', 'ok    entries'])
+    expect(lines).toEqual(['ok    website', 'ok    missing page', 'ok    API', 'ok    entries'])
   })
 })

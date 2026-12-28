@@ -31,11 +31,13 @@ export function sentBody(fetchMock: ReturnType<typeof fakeApi>, method: string, 
   return call ? (JSON.parse(String(call[1]?.body)) as unknown) : undefined
 }
 
-// Shows the whole site at an address, as a browser would
+// Shows the whole site at an address, as a browser would. The router is returned too, for going
+// to another address.
 export async function renderAt(path: string) {
   const router = createRouter({ history: createMemoryHistory(), routes })
   await router.push(path)
   await router.isReady()
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  return render(App, { global: { plugins: [router, [VueQueryPlugin, { queryClient }]] } })
+  const view = render(App, { global: { plugins: [router, [VueQueryPlugin, { queryClient }]] } })
+  return { ...view, router }
 }

@@ -59,9 +59,24 @@ test('an entry opens at its own address', async ({ page, request }) => {
   const code = entries.find((entry) => entry.title === TITLE)?.code
   expect(code).toBeDefined()
 
-  await page.goto(`/entries/${code}`)
+  const opened = await page.goto(`/entries/${code}`)
 
+  expect(opened?.status()).toBe(200)
   await expectTheEntry(page)
+})
+
+// Asked for without a browser, as opening it would ask the API for a record that isn't there
+test("an entry's address is a page, whether or not the entry is there", async ({ request }) => {
+  const response = await request.get('/entries/ELN-2099-9999')
+
+  expect(response.status()).toBe(200)
+})
+
+test('a missing script is not found, rather than answered with the page', async ({ request }) => {
+  const response = await request.get('/assets/no-such-script.js')
+
+  expect(response.status()).toBe(404)
+  expect(await response.text()).not.toContain('id="app"')
 })
 
 test('an earlier version shows the entry as it was then', async ({ page }) => {
@@ -132,8 +147,13 @@ test("the preview's picture and robots.txt are files of their own", async ({ req
   )
 })
 
-test("an address that doesn't exist says so", async ({ page }) => {
-  await page.goto('/no-such-page')
+test.describe("an address that doesn't exist", () => {
+  test.use({ missingAddress: '/no-such-page' })
 
-  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  test('answers "not found", and says so', async ({ page }) => {
+    const opened = await page.goto('/no-such-page')
+
+    expect(opened?.status()).toBe(404)
+    await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible()
+  })
 })

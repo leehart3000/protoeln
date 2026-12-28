@@ -1,6 +1,7 @@
-// Security headers for the API's responses on Cloudflare (see worker.ts). The website's own
-// files get the same from frontend/public/_headers, as Cloudflare serves them without the
-// Worker; a test checks the two match. The policy lets pages run only the site's own scripts.
+// Security headers for the Worker's own responses on Cloudflare (see worker.ts): the API's, and
+// its refusal of other methods for pages. The website's files get the same from
+// frontend/public/_headers, including the page the Worker sends; a test checks the two match.
+// The policy lets pages run only the site's own scripts.
 // The editor sets inline styles, so styles may be inline.
 export const SECURITY_HEADERS: Record<string, string> = {
   'Content-Security-Policy':

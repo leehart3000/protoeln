@@ -20,6 +20,8 @@ import VersionPage from '../pages/VersionPage.vue'
 
 // The pages, by address. Projects and entries are found by their codes, notebooks (which have
 // no code) by their id. Exported for the tests, which use the same pages with their own router.
+// A new page's address goes in backend/src/http/page-addresses.ts too, or the deployed site
+// answers it with a 404 (a test fails until it does).
 export const routes: RouteRecordRaw[] = [
   { path: '/', component: HomePage },
   { path: '/projects', component: ProjectsPage },

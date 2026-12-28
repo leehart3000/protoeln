@@ -50,13 +50,23 @@ the API, so both share one address, as they will when deployed. ProtoLIMS uses p
 | `/projects` | The projects you can see: your own, and any that are public |
 | `/projects/new` | Creating a project (site admins) |
 | `/projects/:code` | A project and its notebooks, and, for its admins, its members |
+| `/projects/:code/edit` | Changing a project's details (its admins) |
 | `/projects/:code/notebooks/new` | Creating a notebook in a project (its members) |
 | `/notebooks` | Every notebook you can see, across projects |
 | `/notebooks/:id` | A notebook and its entries |
+| `/notebooks/:id/edit` | Changing a notebook's details (its owner and the project's admins) |
 | `/notebooks/:id/entries/new` | Creating an entry in a notebook (members of its project) |
 | `/entries` | Every entry you can see, across projects |
 | `/profile` | Who you're signed in as, your ORCID record, and your role in each project |
 | `/entries/:code` | An entry: its details, current draft and versions, and the result of its history check. Its author can edit the draft (in the Tiptap editor) and create versions |
+| `/entries/:code/versions/:number` | One version of an entry, as it was made |
+| `/about` | About this site |
+| `/privacy` | The site's privacy notice |
+
+Any other address shows "Page not found". The deployed site answers it with a 404 (see "How an
+address is answered" in [deployment.md](deployment.md)), going by the list in
+`backend/src/http/page-addresses.ts`. So whoever adds a page adds its address there too; a test
+fails until they do.
 
 Pages load data from the API with TanStack Query for Vue, which keeps answers for 30 seconds,
 so moving between pages is quick. As in ProtoLIMS, the page tests replace `fetch` with a fake
@@ -95,7 +105,8 @@ The other tests check the website with a stand-in for the API, and the API witho
 The browser test (`frontend/e2e`) checks that they work together: it builds the website, and reads
 it in Chromium as a visitor would, under the site's security policy. It covers the home page, the
 list of entries, an entry and an earlier version of it, and an address that doesn't exist. It
-also fails if the browser reports an error. It doesn't cover signing in or editing.
+also checks what addresses answer, as the test site answers them as Cloudflare does, and fails if
+the browser reports an error. It doesn't cover signing in or editing.
 
 The first time, install the browser:
 

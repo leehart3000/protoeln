@@ -2,8 +2,8 @@
 
 ProtoELN runs on [Cloudflare Workers](https://developers.cloudflare.com/workers/), with its data
 in MongoDB Atlas. One Worker (`backend/src/worker.ts`, set up in `backend/wrangler.jsonc`)
-serves the website's files and passes requests to `/api` to the API, so both share one address,
-as in development.
+serves the website and passes requests below `/api/` to the API, so both share one address, as in
+development.
 
 The API is the same Express app as under Node.js. It runs in one
 [Durable Object](https://developers.cloudflare.com/durable-objects/), which keeps its MongoDB
@@ -64,6 +64,24 @@ builds the website and runs it with the API as Cloudflare will, at http://127.0.
 reads its settings from `backend/.env`, so it uses the development database. Signing in there
 goes back to the usual development address.
 
+## How an address is answered
+
+| Address | Answer |
+| --- | --- |
+| A file, such as `/robots.txt` | The file, sent by Cloudflare without the Worker |
+| A page of the website, such as `/entries` | 200 and the site's `index.html` |
+| A page about a record that isn't there, such as `/entries/ELN-2099-9999` | 200 too; the page asks search engines not to list it |
+| A missing file under `/assets/` | 404 with no page |
+| Anything else, such as `/no-such-page` | 404 and the site's `index.html`, which shows "Page not found" |
+| Below `/api/` | The API |
+
+The Worker knows the pages from `backend/src/http/page-addresses.ts`. It doesn't ask the API
+whether a record exists, which would slow the first page.
+
+Opening a page other than the home page counts as a Worker request, as does any unknown address,
+such as those bots try. Cloudflare's Free plan allows 100,000 a day for the whole account. The
+site's files don't count, and these requests don't wake the API.
+
 ## Settings
 
 Settings that aren't secret are in `wrangler.jsonc` (`vars`). The others are Worker secrets, set
@@ -123,10 +141,12 @@ streams the file from the store itself, as fast as it's read.
 ## Rate limit
 
 protoeln.org has one Cloudflare rate-limiting rule, set by hand in the dashboard under Security
-rules, not by a deploy: requests whose path starts with `/api/`, more than 100 in 10 seconds
-from one IP address, are blocked for 10 seconds. It covers staging too, and Cloudflare's Free
-plan allows one such rule. An entry's page makes 5 requests and one more for each image, which
-is why the limit isn't lower. Whoever runs their own ProtoELN needs to set up their own.
+rules, not by a deploy: more than 100 requests in 10 seconds from one IP address, to anything but
+the files under `/assets/`, are blocked for 10 seconds. So it covers the website's pages, which
+count towards the Worker's daily requests, as well as the API. It covers staging too, and
+Cloudflare's Free plan allows one such rule. Opening an entry makes 10 of these requests and one
+more for each image, which is why the limit isn't lower. Whoever runs their own ProtoELN needs to
+set up their own.
 
 ## Who can reach staging
 
@@ -139,9 +159,9 @@ Access's cookie when ORCID sends it back.
 ## Security headers
 
 Every response carries the same security headers as ProtoLIMS's (a content security policy that
-lets pages run only the site's own scripts, no framing, and so on): the website's files from
-`frontend/public/_headers`, and the API's from `backend/src/security-headers.ts`, which a test
-checks match.
+lets pages run only the site's own scripts, no framing, and so on): the website's files and
+pages from `frontend/public/_headers`, and the Worker's own responses, such as the API's, from
+`backend/src/security-headers.ts`, which a test checks match.
 
 ## Deploying
 
@@ -238,10 +258,10 @@ GitLab CI runs every check, then deploys it to protoeln.org (the `deploy-product
 footer then shows "Version 0.1.0".
 
 Five minutes later, the `smoke-production` job checks the site as a visitor would see it: that the
-website and the API are both on the new commit, that the API can read the database, that there are
-entries to show, and that the site is read-only. If it fails, the pipeline does too, but the release
-stays live: look at the job's log, then fix it or roll back. The same check can be run by hand, from
-anywhere that has Node.js:
+website and the API are both on the new commit, that an address with no page answers 404 with the
+site's page, that the API can read the database, that there are entries to show, and that the site
+is read-only. If it fails, the pipeline does too, but the release stays live: look at the job's
+log, then fix it or roll back. The same check can be run by hand, from anywhere that has Node.js:
 
 ```sh
 just smoke-test https://protoeln.org --demo
