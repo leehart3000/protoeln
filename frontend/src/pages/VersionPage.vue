@@ -10,6 +10,7 @@ import QueryStatus from '../components/QueryStatus.vue'
 import { formatDateTime } from '../format'
 import { VersionIcon } from '../icons'
 import { textLink } from '../styles'
+import { useRecordTitle } from '../usePageTitle'
 
 // One version of an entry: who made it and when, its note, its fingerprint (and the one before
 // it, which it includes), and its content. ProtoELN can't edit or delete a version, so there's
@@ -27,6 +28,12 @@ const version = useQuery({
   queryKey: ['entry', code, 'versions', number],
   queryFn: () => fetchVersion(code.value, number.value),
 })
+// The version's own title, which the entry's may have moved on from
+useRecordTitle(
+  'version',
+  version,
+  (found) => `${found.title}, version ${found.number} (${code.value})`,
+)
 
 // Who wrote an imported entry (whoever imported it made the version)
 const originalAuthors = computed(() => entry.data.value?.entry.source?.authors.join('; ') ?? '')

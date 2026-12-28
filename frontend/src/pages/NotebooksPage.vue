@@ -6,8 +6,10 @@ import NotebookTable from '../components/NotebookTable.vue'
 import PageTitle from '../components/PageTitle.vue'
 import QueryStatus from '../components/QueryStatus.vue'
 import { NotebookIcon } from '../icons'
+import { usePageTitle } from '../usePageTitle'
 
 // Every notebook the visitor can read, across projects, most recently changed first
+usePageTitle('Notebooks')
 const { data, isPending, isError } = useQuery({
   queryKey: ['notebooks'],
   queryFn: fetchAllNotebooks,

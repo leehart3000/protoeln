@@ -19,8 +19,10 @@ import {
   secondaryButton,
 } from '../styles'
 import { useMe } from '../useMe'
+import { usePageTitle } from '../usePageTitle'
 
 // Creating a project, for site admins (as in ProtoLIMS). Its creator becomes its admin.
+usePageTitle('New project')
 
 const me = useMe()
 const router = useRouter()

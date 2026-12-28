@@ -13,6 +13,7 @@ import { ProjectIcon } from '../icons'
 import { READ_ONLY_REASON } from '../permissions'
 import { fieldLabel, fieldProblem, inputClass, primaryButton, secondaryButton } from '../styles'
 import { useMe } from '../useMe'
+import { useRecordTitle } from '../usePageTitle'
 
 // Changing a project's title, description and whether it's public, for its admins and site
 // admins (as ProtoLIMS's EditProjectPage). Its code never changes. Only the details changed
@@ -29,6 +30,12 @@ const { data, isPending, isError } = useQuery({
   queryKey: ['project', code],
   queryFn: () => fetchProject(code.value),
 })
+// The saved title, not the one being typed
+useRecordTitle(
+  'project',
+  { data, isPending, isError },
+  ({ project }) => `Edit project: ${project.title}`,
+)
 
 const title = ref('')
 const description = ref('')

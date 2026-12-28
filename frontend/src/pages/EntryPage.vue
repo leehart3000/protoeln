@@ -42,6 +42,7 @@ import {
   textLink,
 } from '../styles'
 import { useMe } from '../useMe'
+import { useRecordTitle } from '../usePageTitle'
 
 // One entry: its details, its current draft, and its versions, with the result of the history
 // check (whether any version is missing or doesn't match). Its author can edit the draft (in the
@@ -54,6 +55,11 @@ const { data, isPending, isError } = useQuery({
   queryKey: ['entry', code],
   queryFn: () => fetchEntry(code.value),
 })
+useRecordTitle(
+  'entry',
+  { data, isPending, isError },
+  ({ entry }) => `${entry.title} (${entry.code})`,
+)
 // Where an imported entry came from (null for an entry written here)
 const source = computed(() => data.value?.entry.source ?? null)
 const versions = useQuery({

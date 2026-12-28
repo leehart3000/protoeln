@@ -37,10 +37,16 @@ describes the demonstration's two sites. For your own, change what is particular
 - in `backend/wrangler.jsonc`: the Workers' names, `PROTOELN_PUBLIC_URL`, the database names, and the
   file store's endpoint and buckets. Decide the two access settings too: the demonstration's
   production site is read-only, and shows public projects to everyone (see "Settings" below);
-- in `frontend/src/site.ts`: who runs the site, how to contact them and what happens to that email,
-  who hosts it and how long their logs are kept, the data protection regulator, and where its source
-  code is (the licence asks for yours to be offered, if you change it). The About and Privacy pages
-  show these, so check that the privacy notice is true of your site;
+- in `frontend/src/site.ts`: the site's addresses (the main one first), who runs it, how to contact
+  them, what happens to that email and how long it's kept, who hosts it and how long their logs are
+  kept, how long a session lasts (the same as `PROTOELN_SESSION_DAYS`), whether it has entries
+  imported from others' notebooks, the data protection regulator, and where its source code is (the
+  licence asks for yours to be offered, if you change it). Change the link preview's description
+  and its picture's description too (the picture is `frontend/public/brand/link-preview.png`).
+  Until the addresses are yours, the About page says that the people running the copy haven't said
+  who they are, and the Privacy page shows no notice (except on your own computer, at `localhost`
+  or `127.0.0.1`). The notice is an example, written for one site in the UK: whoever runs a copy is
+  responsible for making theirs true, and right for their own law;
 - the accounts, addresses, secrets and tokens described below, which are all your own;
 - in `.gitlab-ci.yml`: the sites' addresses, if you deploy with GitLab CI, and `--demo` in the
   `smoke-production` job, unless yours is a read-only demonstration too.

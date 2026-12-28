@@ -1,73 +1,37 @@
-# frontend
+# The ProtoELN website
 
-This template should help get you started developing with Vue 3 in Vite.
+The website of ProtoELN, a single-page app in TypeScript, built with Vue 3, Vite and Tailwind CSS.
+It gets everything it shows from the API in `backend/`.
 
-## Recommended IDE Setup
+## Where things are
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+| Folder or file    | What's in it                                                        |
+| ----------------- | ------------------------------------------------------------------- |
+| `src/pages/`      | One component for each page                                         |
+| `src/components/` | Parts that pages share                                              |
+| `src/editor/`     | The entry editor's own parts                                        |
+| `src/router/`     | Which page is at which address                                      |
+| `src/site.ts`     | Who runs the site, and what its privacy notice and link preview say |
+| `src/__tests__/`  | Unit tests of pages and components, with a fake API                 |
+| `e2e/`            | Browser tests of the built website with the real API                |
+| `public/`         | Files served as they are, such as icons and `robots.txt`            |
 
-## Recommended Browser Setup
+## Commands
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+Run these from the repo's root, not from this folder.
 
-## Type Support for `.vue` Imports in TS
-
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
-
-## Customize configuration
-
-See [Vite Configuration Reference](https://vite.dev/config/).
-
-## Project Setup
-
-```sh
-pnpm install
+```bash
+just install      # install all packages
+just backend-dev  # run the API
+just web-dev      # run the website, at http://127.0.0.1:5174
+just web-check    # formatting, lint, types and unit tests, as CI runs them
+just web-test     # unit tests only; add a name to run one file, e.g. `just web-test pages`
+just web-build    # build the website
+just web-e2e      # build it, then run the browser tests
 ```
 
-### Compile and Hot-Reload for Development
+## More
 
-```sh
-pnpm dev
-```
-
-### Type-Check, Compile and Minify for Production
-
-```sh
-pnpm build
-```
-
-### Run Unit Tests with [Vitest](https://vitest.dev/)
-
-```sh
-pnpm test:unit
-```
-
-### Run End-to-End Tests with [Playwright](https://playwright.dev)
-
-```sh
-# Install browsers for the first run
-npx playwright install
-
-# When testing on CI, must build the project first
-pnpm build
-
-# Runs the end-to-end tests
-pnpm test:e2e
-# Runs the tests only on Chromium
-pnpm test:e2e --project=chromium
-# Runs the tests of a specific file
-pnpm test:e2e tests/example.spec.ts
-# Runs the tests in debug mode
-pnpm test:e2e --debug
-```
-
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
-pnpm lint
-```
+- [Development](../docs/development.md): setting up and working on the code
+- [Deployment](../docs/deployment.md): putting it online, and running your own
+- [Brand](../docs/brand.md): the mark, colours and type

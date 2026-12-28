@@ -15,6 +15,7 @@ import { NotebookIcon } from '../icons'
 import { refusal } from '../permissions'
 import { detailList, detailTerm, detailValue, sectionHeading, textLink } from '../styles'
 import { useMe } from '../useMe'
+import { useRecordTitle } from '../usePageTitle'
 
 const props = defineProps<{ id: string }>()
 const id = toRef(props, 'id')
@@ -23,6 +24,7 @@ const { data, isPending, isError } = useQuery({
   queryKey: ['notebook', id],
   queryFn: () => fetchNotebook(id.value),
 })
+useRecordTitle('notebook', { data, isPending, isError }, ({ notebook }) => notebook.title)
 
 const me = useMe()
 const cannotAdd = computed(() =>

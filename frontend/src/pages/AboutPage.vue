@@ -4,11 +4,15 @@ import { computed } from 'vue'
 import ExternalLink from '../components/ExternalLink.vue'
 import PageTitle from '../components/PageTitle.vue'
 import { SITE } from '../site'
+import { siteDetailsApply } from '../siteDetails'
 import { textLink } from '../styles'
 import { useMe } from '../useMe'
+import { usePageTitle } from '../usePageTitle'
 
 // What ProtoELN is, and about this site (as ProtoLIMS's About page). Who runs it comes from
-// site.ts.
+// site.ts, and is named only at the addresses its details are for.
+usePageTitle('About')
+const ownSite = siteDetailsApply(window.location)
 const LICENCE_URL = 'https://www.gnu.org/licenses/agpl-3.0.html'
 const runBy = `This site is run by ${SITE.operator}, ${SITE.operatorDetail}.`
 const email = SITE.contactEmail
@@ -52,8 +56,13 @@ const howItsUsed = computed(() => {
       This site's <ExternalLink :href="sourceUrl" text="source code" /> is available.
     </p>
     <p>
-      {{ runBy }} Contact: <a :href="`mailto:${email}`" :class="textLink">{{ email }}</a>. See also
-      the <RouterLink to="/privacy" :class="textLink">privacy notice</RouterLink>.
+      <template v-if="ownSite">
+        {{ runBy }} Contact: <a :href="`mailto:${email}`" :class="textLink">{{ email }}</a>.
+      </template>
+      <template v-else>
+        The people who run this copy of ProtoELN haven't said who they are yet.
+      </template>
+      See also the <RouterLink to="/privacy" :class="textLink">privacy notice</RouterLink>.
     </p>
   </div>
 </template>

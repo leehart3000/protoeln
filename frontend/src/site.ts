@@ -2,6 +2,18 @@
 // footer (as site.ts in ProtoLIMS). These are protoeln.org's; anyone running ProtoELN elsewhere
 // sets their own here (the pages' wording otherwise fits any site).
 export const SITE = {
+  // The addresses these details are for, the main one first. At any other address, the About
+  // and Privacy pages don't show them (see siteDetails.ts).
+  addresses: ['https://protoeln.org', 'https://staging.protoeln.org'],
+  // What a shared link shows, on any of the site's pages (vite.config.ts adds it to index.html).
+  // The picture is public/brand/link-preview.png.
+  preview: {
+    title: 'ProtoELN | Electronic lab notebook',
+    description:
+      'A prototype electronic lab notebook. This demo is read-only, and shows published open lab notebooks.',
+    pictureDescription:
+      'The ProtoELN logo, and the words "A prototype open-source electronic lab notebook"',
+  },
   // Who runs the site, and decides how personal data here is used (the data controller).
   operator: 'Lee Hart',
   // How they run it, completing "This site is run by Lee Hart, …".
@@ -34,6 +46,13 @@ export const SITE = {
     name: "the Information Commission (ICO), the UK's data protection regulator",
     url: 'https://ico.org.uk',
   },
+  // How many days a session lasts. It must match the API's PROTOELN_SESSION_DAYS.
+  sessionDays: 14,
+  // How long emails are kept, completing "Emails: …".
+  emailsKept: 'up to a year after the matter is settled',
+  // Whether the site has entries imported from others' notebooks, which the privacy notice then
+  // says more about.
+  importedEntries: true,
   // When the privacy notice last changed.
   privacyUpdated: '26 December 2026',
 }

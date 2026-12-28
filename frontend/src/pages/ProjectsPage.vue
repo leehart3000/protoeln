@@ -11,6 +11,7 @@ import { ROLE_LABELS } from '../format'
 import { ProjectIcon } from '../icons'
 import { readableByAnyone, refusal } from '../permissions'
 import { useMe } from '../useMe'
+import { usePageTitle } from '../usePageTitle'
 import {
   badge,
   rowLink,
@@ -23,6 +24,7 @@ import {
 } from '../styles'
 
 // Every project the visitor can read: their own, and any that are public
+usePageTitle('Projects')
 const me = useMe()
 const { data, isPending, isError } = useQuery({ queryKey: ['projects'], queryFn: fetchProjects })
 const cannotCreate = computed(() =>

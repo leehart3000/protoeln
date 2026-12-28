@@ -12,6 +12,7 @@ import { NotebookIcon } from '../icons'
 import { READ_ONLY_REASON } from '../permissions'
 import { fieldLabel, fieldProblem, inputClass, primaryButton, secondaryButton } from '../styles'
 import { useMe } from '../useMe'
+import { useRecordTitle } from '../usePageTitle'
 
 // Creating a notebook in a project, for its members. Its creator owns it.
 
@@ -25,6 +26,7 @@ const { data, isPending, isError } = useQuery({
   queryKey: ['project', code],
   queryFn: () => fetchProject(code.value),
 })
+useRecordTitle('project', { data, isPending, isError }, () => 'New notebook')
 
 const title = ref('')
 const description = ref('')

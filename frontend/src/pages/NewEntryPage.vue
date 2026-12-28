@@ -13,6 +13,7 @@ import { KIND_ICONS } from '../kinds'
 import { READ_ONLY_REASON } from '../permissions'
 import { fieldLabel, fieldProblem, inputClass, primaryButton, secondaryButton } from '../styles'
 import { useMe } from '../useMe'
+import { useRecordTitle } from '../usePageTitle'
 
 // Creating an entry in a notebook, for members of its project. Its creator is its author, and
 // it starts as an empty draft, which opens once it's created.
@@ -41,6 +42,7 @@ const { data, isPending, isError } = useQuery({
   queryKey: ['notebook', id],
   queryFn: () => fetchNotebook(id.value),
 })
+useRecordTitle('notebook', { data, isPending, isError }, () => 'New entry')
 
 const kind = ref<EntryKind>('experiment')
 const title = ref('')
