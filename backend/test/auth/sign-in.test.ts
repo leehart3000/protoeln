@@ -1,6 +1,8 @@
+import { inspect } from 'node:util'
+
 import { exportJWK, generateKeyPair, SignJWT } from 'jose'
 import request from 'supertest'
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
 import { createApp } from '../../src/app.ts'
 import type { Config } from '../../src/config.ts'
@@ -11,6 +13,9 @@ import { clearDatabase, startDatabase, stopDatabase } from '../database.ts'
 
 beforeAll(startDatabase)
 afterEach(clearDatabase)
+afterEach(() => {
+  vi.restoreAllMocks()
+})
 afterAll(stopDatabase)
 
 const ORCID = 'https://sandbox.orcid.example'
@@ -195,6 +200,24 @@ describe('signing in with ORCID', () => {
       "ORCID's reply couldn't be checked, so you haven't been signed in.",
     )
     expect(await UserModel.countDocuments()).toBe(0)
+  })
+
+  it.each([
+    ['signs in', {}, 302],
+    ['is refused', { audience: 'APP-OTHER' }, 400],
+  ])('logs nothing about who it is when someone %s', async (_description, token, status) => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+
+    const { callback } = await signIn({
+      token: { ...token, claims: { given_name: 'Josiah', family_name: 'Carberry' } },
+    })
+
+    expect(callback.status).toBe(status)
+    // Everything an error holds is looked through too, as a log would show it
+    const logged = inspect([...log.mock.calls, ...warn.mock.calls], { depth: null })
+    expect(logged).toMatch(/Signed in|didn't check out/)
+    expect(logged).not.toMatch(/0000-0002-1825-0097|Josiah|Carberry/)
   })
 
   it('refuses a callback whose state does not match, or that is used twice', async () => {

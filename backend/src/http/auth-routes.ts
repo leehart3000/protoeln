@@ -119,7 +119,8 @@ export function authRoutes(options: { api: string; config: Config; fetch?: typeo
     const person = await checkIdToken(settings, idToken, attempt.nonce, options.fetch)
     const user = await rememberUser(person.orcid, person.name)
     const token = await startSession(user._id, config.sessionDays)
-    console.log(`Signed in ${person.orcid}`)
+    // Not who: the logs needn't hold it, as each person's last sign-in is in the database
+    console.log('Signed in')
     res.cookie(SESSION_COOKIE, token, cookie('/', config.sessionDays * 24 * 60 * 60 * 1000))
     res.redirect(302, attempt.returnTo)
   })
