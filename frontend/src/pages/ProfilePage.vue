@@ -20,8 +20,10 @@ import {
   textLink,
 } from '../styles'
 import { useMe } from '../useMe'
+import { usePageTitle } from '../usePageTitle'
 
 // The signed-in person's profile: who they are, and what they can do here (as in ProtoLIMS)
+usePageTitle('Your profile')
 
 const me = useMe()
 const route = useRoute()

@@ -4,6 +4,9 @@ import { computed, type Component } from 'vue'
 
 import { fetchAllEntries, fetchAllNotebooks, fetchProjects } from '../api'
 import { EntryIcon, NotebookIcon, ProjectIcon } from '../icons'
+import { useHomeTitle } from '../usePageTitle'
+
+useHomeTitle()
 
 // The home page: what ProtoELN is, and a card for each kind of record with how many the
 // visitor can see, each linking to the list of them (as on protolims.org). The cards share

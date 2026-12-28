@@ -83,6 +83,55 @@ test('a visitor is offered sign-in, and no way to edit', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0)
 })
 
+test("an entry's page has its own title, and so does the list after it", async ({ page }) => {
+  await openFromTheList(page)
+  await expect(page).toHaveTitle(new RegExp(`^${TITLE} \\(ELN-\\d{4}-\\d{4}\\) \\| ProtoELN$`))
+
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Entries' })
+    .click()
+
+  await expect(page).toHaveTitle('Entries | ProtoELN')
+})
+
+// As the services that make link previews read it
+test("the page as served has the link preview's tags", async ({ request }) => {
+  const html = await (await request.get('/entries')).text()
+
+  const content = (name: string) =>
+    html.match(new RegExp(`<meta (?:name|property)="${name}" content="([^"]*)"`))?.[1]
+  expect(content('description')).toContain('A prototype electronic lab notebook.')
+  expect(content('og:type')).toBe('website')
+  expect(content('og:site_name')).toBe('ProtoELN')
+  expect(content('og:title')).toBe('ProtoELN | Electronic lab notebook')
+  expect(content('og:description')).toBe(content('description'))
+  expect(content('og:image')).toBe('https://protoeln.org/brand/link-preview.png')
+  expect(content('og:image:width')).toBe('1200')
+  expect(content('og:image:height')).toBe('630')
+  expect(content('og:image:alt')).toContain('The ProtoELN logo')
+  expect(content('twitter:card')).toBe('summary_large_image')
+  expect(html).not.toContain('og:url')
+  expect(html).not.toContain('rel="canonical"')
+})
+
+test("the preview's picture and robots.txt are files of their own", async ({ request }) => {
+  const picture = await request.get('/brand/link-preview.png')
+  expect(picture.headers()['content-type']).toBe('image/png')
+
+  const robots = await request.get('/robots.txt')
+  expect(robots.headers()['content-type']).toContain('text/plain')
+  expect(await robots.text()).toBe(
+    [
+      "# Everything here may be read. The API isn't blocked, because pages get what they",
+      '# show from it, but signing in is no use to a search engine and stores a record.',
+      'User-agent: *',
+      'Disallow: /api/v1/auth/',
+      '',
+    ].join('\n'),
+  )
+})
+
 test("an address that doesn't exist says so", async ({ page }) => {
   await page.goto('/no-such-page')
 

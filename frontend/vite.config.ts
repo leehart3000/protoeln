@@ -2,8 +2,38 @@ import { execSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
 
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
+
+import { SITE } from './src/site.ts'
+
+// The preview a shared link shows. It's written into index.html, as the services that make
+// previews mostly don't run a page's scripts. There's deliberately no og:url or canonical link:
+// every page is served the same index.html, so either would say that every page is the home page.
+function linkPreview(): Plugin {
+  const { title, description, pictureDescription } = SITE.preview
+  const named = (name: string, content: string) => ({ tag: 'meta', attrs: { name, content } })
+  const og = (property: string, content: string) => ({
+    tag: 'meta',
+    attrs: { property: `og:${property}`, content },
+  })
+  return {
+    name: 'link-preview',
+    transformIndexHtml: () =>
+      [
+        named('description', description),
+        og('type', 'website'),
+        og('site_name', 'ProtoELN'),
+        og('title', title),
+        og('description', description),
+        og('image', `${SITE.addresses[0]}/brand/link-preview.png`),
+        og('image:width', '1200'),
+        og('image:height', '630'),
+        og('image:alt', pictureDescription),
+        named('twitter:card', 'summary_large_image'),
+      ].map((tag) => ({ ...tag, injectTo: 'head' as const })),
+  }
+}
 
 function git(args: string): string | null {
   try {
@@ -46,7 +76,7 @@ process.env.VITE_APP_ENVIRONMENT ??= process.env.CI || process.env.VITEST ? '' :
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue(), tailwindcss()],
+  plugins: [vue(), tailwindcss(), linkPreview()],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),

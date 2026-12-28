@@ -6,8 +6,10 @@ import EntryTable from '../components/EntryTable.vue'
 import PageTitle from '../components/PageTitle.vue'
 import QueryStatus from '../components/QueryStatus.vue'
 import { EntryIcon } from '../icons'
+import { usePageTitle } from '../usePageTitle'
 
 // Every entry the visitor can read, across projects, most recently saved first
+usePageTitle('Entries')
 const { data, isPending, isError } = useQuery({ queryKey: ['entries'], queryFn: fetchAllEntries })
 </script>
 

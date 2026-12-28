@@ -16,6 +16,7 @@ import { ProjectIcon } from '../icons'
 import { readableByAnyone, refusal } from '../permissions'
 import { badge, detailList, detailTerm, detailValue, sectionHeading } from '../styles'
 import { useMe } from '../useMe'
+import { useRecordTitle } from '../usePageTitle'
 
 const props = defineProps<{ code: string }>()
 const code = toRef(props, 'code')
@@ -24,6 +25,11 @@ const { data, isPending, isError } = useQuery({
   queryKey: ['project', code],
   queryFn: () => fetchProject(code.value),
 })
+useRecordTitle(
+  'project',
+  { data, isPending, isError },
+  ({ project }) => `${project.title} (${project.code})`,
+)
 
 const me = useMe()
 const cannotAdd = computed(() =>

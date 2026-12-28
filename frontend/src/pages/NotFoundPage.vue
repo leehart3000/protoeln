@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import PageTitle from '../components/PageTitle.vue'
 import { textLink } from '../styles'
+import { usePageTitle } from '../usePageTitle'
+
+usePageTitle('Page not found')
 </script>
 
 <template>

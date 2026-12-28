@@ -1,0 +1,4 @@
+# Everything here may be read. The API isn't blocked, because pages get what they
+# show from it, but signing in is no use to a search engine and stores a record.
+User-agent: *
+Disallow: /api/v1/auth/

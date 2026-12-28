@@ -12,6 +12,7 @@ import { NotebookIcon } from '../icons'
 import { READ_ONLY_REASON } from '../permissions'
 import { fieldLabel, fieldProblem, inputClass, primaryButton, secondaryButton } from '../styles'
 import { useMe } from '../useMe'
+import { useRecordTitle } from '../usePageTitle'
 
 // Changing a notebook's title and description, for its owner (while they can contribute to
 // its project), the project's admins and site admins. Only the details changed are sent, and
@@ -28,6 +29,12 @@ const { data, isPending, isError } = useQuery({
   queryKey: ['notebook', id],
   queryFn: () => fetchNotebook(id.value),
 })
+// The saved title, not the one being typed
+useRecordTitle(
+  'notebook',
+  { data, isPending, isError },
+  ({ notebook }) => `Edit notebook: ${notebook.title}`,
+)
 
 const title = ref('')
 const description = ref('')

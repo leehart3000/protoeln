@@ -15,6 +15,7 @@ all the same thickness. Inked squares spell a "P", and the bottom-right square i
 | `frontend/public/brand/protoeln-mark.svg` | Light backgrounds |
 | `frontend/public/brand/protoeln-mark-dark.svg` | Dark backgrounds |
 | `frontend/public/favicon.svg` | Browser tab; switches colours in dark mode |
+| `frontend/public/brand/link-preview.png` | The picture a shared link shows (1200 × 630); its description is in `frontend/src/site.ts` |
 
 Below 32 px, use `favicon.svg`. The grid lines disappear at small sizes, so the favicon drops
 them: it shows the inked squares, with the empty cells as faint squares instead.
